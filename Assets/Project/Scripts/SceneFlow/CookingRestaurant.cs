@@ -1,7 +1,7 @@
 ﻿using Cinemachine;
 using UnityEngine;
 
-/// <summary>第二关内外区域切换，共用一个玩家、一个庖长和同一套任务状态。</summary>
+/// <summary>第二关内外区域切换，共用玩家与任务状态，庖长固定留在室内。</summary>
 public sealed class CookingRestaurant : MonoBehaviour
 {
     public CookingPuzzle puzzle;
@@ -9,7 +9,7 @@ public sealed class CookingRestaurant : MonoBehaviour
     public PolygonCollider2D exteriorBounds, interiorBounds;
     public Transform entrance, exit, restaurantName;
     public BoxCollider2D buildingCollider;
-    public Transform exteriorSpawn, interiorSpawn, exteriorChef, interiorChef;
+    public Transform exteriorSpawn, interiorSpawn, interiorChef;
     public CinemachineVirtualCamera virtualCamera;
     public Camera fieldCamera;
     public float exteriorCameraSize = 5, interiorCameraSize = 6;
@@ -61,7 +61,7 @@ public sealed class CookingRestaurant : MonoBehaviour
         if (puzzle.chef != null)
         {
             puzzle.chef.ResetInteractionRange();
-            puzzle.chef.transform.position = inside ? interiorChef.position : exteriorChef.position;
+            puzzle.chef.transform.position = interiorChef.position;
         }
         exterior.SetActive(!inside); exteriorBounds.gameObject.SetActive(!inside);
         interior.SetActive(inside); interiorBounds.gameObject.SetActive(inside);

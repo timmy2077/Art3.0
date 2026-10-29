@@ -151,12 +151,11 @@ public static partial class LevelTwoRestaurantWorkshop
             area.exit.gameObject.SetActive(false);
             area.exteriorSpawn = Marker(markers.transform, "外场玩家出生点", first.GetComponent<FarmingPuzzle>().player.transform.position);
             area.interiorSpawn = Marker(markers.transform, "室内玩家出生点", insidePlayer);
-            area.exteriorChef = Marker(markers.transform, "外场庖长位置", first.transform.Find("NPC").position);
             area.interiorChef = Marker(markers.transform, "室内庖长位置", insideChef);
             area.virtualCamera = root.GetComponentInChildren<CinemachineVirtualCamera>(true);
             area.fieldCamera = root.GetComponentInChildren<Camera>(true);
             puzzle.player.transform.position = area.exteriorSpawn.position;
-            puzzle.chef.transform.position = area.exteriorChef.position;
+            puzzle.chef.transform.position = area.interiorChef.position;
             puzzle.chef.automaticKeyboardInteraction = false;
             if (puzzle.guest != null) UnityEngine.Object.DestroyImmediate(puzzle.guest.gameObject);
             puzzle.guest = null;
@@ -167,6 +166,8 @@ public static partial class LevelTwoRestaurantWorkshop
             area.virtualCamera.GetComponent<CinemachineConfiner2D>().m_BoundingShape2D = area.exteriorBounds;
             area.fieldCamera.transform.position = puzzle.player.transform.position + Vector3.back * 10;
             if (!Layout(environment).Skip(1).SequenceEqual(layout.Skip(1))) throw new Exception("室内布局发生意外变化，未保存。");
+            // 庖长属于室内，随室内区域显隐，离店时不再移到外场。
+            puzzle.chef.transform.SetParent(environment, true);
             PrefabUtility.SaveAsPrefabAsset(root, PrefabPath);
             File.WriteAllLines(Output + "/interior-after.txt", Layout(environment));
         }
@@ -191,10 +192,11 @@ public static partial class LevelTwoRestaurantWorkshop
             if (area == null || puzzle.restaurant != area || area.puzzle != puzzle || area.exterior == null || area.interior == null || area.entrance == null || area.exit == null) throw new Exception("区域引用缺失");
             if (root.GetComponentsInChildren<PlayerMovement>(true).Length != 1 || root.GetComponentsInChildren<NPCInteraction>(true).Length != 2 || puzzle.guest == null) throw new Exception("玩家/NPC数量错误");
             if (area.interior.activeSelf || area.interiorBounds.gameObject.activeSelf || !area.exterior.activeSelf || !area.exteriorBounds.gameObject.activeSelf) throw new Exception("默认外场显示状态错误");
+            if (puzzle.chef == null || !puzzle.chef.transform.IsChildOf(area.interior.transform) || puzzle.chef.gameObject.activeInHierarchy) throw new Exception("庖长必须只在室内显示");
             if (root.GetComponentsInChildren<CowEscape2D>(true).Length != 0 || root.GetComponentsInChildren<CowPen>(true).Length != 0) throw new Exception("存在农耕元素");
             foreach (var t in root.GetComponentsInChildren<Transform>(true))
                 if (GameObjectUtility.GetMonoBehavioursWithMissingScriptCount(t.gameObject) > 0) throw new Exception("Missing: " + t.name);
-            File.WriteAllText(Output + "/validation.txt", "PASS 内外场引用；初始外场；单一玩家、庖长与室内宾客；无牛/围栏；无 Missing Script。");
+            File.WriteAllText(Output + "/validation.txt", "PASS 内外场引用；初始外场；单一玩家；庖长与庖厨仅在室内；无牛/围栏；无 Missing Script。");
         }
         finally { PrefabUtility.UnloadPrefabContents(root); }
     }

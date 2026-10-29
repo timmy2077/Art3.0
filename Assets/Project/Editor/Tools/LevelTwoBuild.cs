@@ -71,19 +71,24 @@ public static partial class LevelTwoWorkshop
             Transform env=new GameObject("CookingEnvironment").transform; env.SetParent(root.transform,false);
             Sprite brick=AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Project/Art/Environments/Backgrounds/pictorial-brick-clean-seamless.png");
             Sprite plain=ShapeSprite("Panel");
-            WorldSprite(env,"宅院砖面底图",brick,Vector2.zero,new Vector2(48,20),-20,new Color(.79f,.65f,.48f));
+            Sprite floor=AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Project/Art/Environments/Backgrounds/饭店地面_无缝.png");
+            if(floor==null) throw new Exception("缺少饭店专用无缝地面。");
+            var ground=WorldSprite(env,"宅院砖面底图",floor,Vector2.zero,new Vector2(48,20),-20,Color.white);
+            ground.transform.localScale=Vector3.one;
+            ground.GetComponent<SpriteRenderer>().drawMode=SpriteDrawMode.Tiled;
+            ground.GetComponent<SpriteRenderer>().size=new Vector2(48,20);
             string[] zones={"庖厨作坊","传菜廊道","主宴厅堂"};
             for(int i=0;i<3;i++)
             {
                 float x=-14+i*14;
-                WorldSprite(env,zones[i]+"地面",brick,new Vector2(x,0),new Vector2(14,16),-15,new Color(.79f,.65f,.48f));
+                WorldSprite(env,zones[i]+"地面",brick,new Vector2(x,0),new Vector2(14,16),-15,new Color(.79f,.65f,.48f)).GetComponent<SpriteRenderer>().enabled=false;
                 WorldSprite(env,zones[i]+"墙面",plain,new Vector2(x,5.8f),new Vector2(13.7f,3.2f),-13,new Color(.39f,.24f,.18f));
                 WorldText(env,zones[i],new Vector2(x,5.5f),.09f,new Color(.95f,.88f,.73f));
             }
             Sprite building=AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Project/Art/Environments/Buildings/饭店.jpg");
             WorldSprite(env,"宅院建筑_可替换",building,new Vector2(0,3),new Vector2(8,5),-11,Color.white);
             WorldSprite(env,"后厨储物案",plain,new Vector2(-17,2),new Vector2(4,1),-2,new Color(.35f,.22f,.16f));
-            WorldSprite(env,"厅堂案几",plain,new Vector2(12,-2),new Vector2(6,1.5f),-2,new Color(.35f,.22f,.16f));
+            puzzle.banquetTable=WorldSprite(env,"厅堂案几",plain,new Vector2(12,-2),new Vector2(6,1.5f),-2,new Color(.35f,.22f,.16f)).GetComponent<SpriteRenderer>();
             WorldText(env,"置酒案     食案     炉台",new Vector2(12,-1.5f),.045f,new Color(.93f,.84f,.65f));
             string[] names={"陶耳杯","食盘","烤肉炉"}; string[] shapes={"Cup","Plate","Oven"};
             Vector2[] positions={new Vector2(-17,-2),new Vector2(-4,1),new Vector2(2,-3)};
@@ -119,10 +124,10 @@ public static partial class LevelTwoWorkshop
         DialogueData intro=Asset<DialogueData>(DataRoot+"/Chef0.asset"); intro.npcName="庖长"; intro.isCoreNPC=true; intro.endAfterScience=true;
         intro.greetingLines=new[]{"后厨接连遭遇变故，宴席的器具散落各处，灶台也被堵死。","宾客还在厅堂等候，实在令人焦急。"};
         intro.taskChoiceText="我来帮忙整理备餐"; intro.scienceChoiceText="魏晋的宴席有哪些习俗？";
-        intro.taskLines=new[]{"多谢你的援手！陶耳杯、食盘、烤肉炉这些宴饮器具散落在后厨各个角落。","还请你逐一找寻收集，找齐后回来告诉我。"};
+        intro.taskLines=new[]{"多谢你的援手！陶耳杯、食盘、烤肉炉这些宴饮器具还没有收齐。","有件器具曾搬到屋外生火，收拾时兴许落在了外头。别只在后厨找，找齐后回来告诉我。"};
         intro.scienceLines=new[]{"我们这一带盛行分餐制，每位宾客都会单独配备案几与食器，不会多人共用一桌饮食。","河西地区农牧兼具，宴席之上既有面食、谷物，也有新鲜肉食，饮食种类十分丰富。","墓葬之中绘制庖厨与宴饮画面，是古人的美好期许，希望离世之后，依旧能享用美食、欢聚一堂。","了解完这些风俗，若是有空，还请帮我们一同完成备餐工作。"}; EditorUtility.SetDirty(intro);
         string[][] stages={
-            new[]{"陶耳杯、食盘与烤肉炉还没有找齐。请到后厨作坊和传菜廊道看看，找到后再回来。"},
+            new[]{"陶耳杯、食盘与烤肉炉还没有找齐。后厨作坊和传菜廊道都找过了吗？屋外生火时也用过一件器具，不妨绕出去找找。"},
             new[]{"器具总算全部找回来了。长年的风化堆积了不少杂物，把灶台的炉口堵得严严实实。","麻烦你前去清理灶台，疏通炉道，我们才能继续制作宴席菜品。"},
             new[]{"灶台恢复通畅，现在可以正常烹饪了。","接下来，请你把所有食器送到宴饮厅堂，摆放到对应的案几之上。"},
             new[]{"宴席布置完毕，最后我们一同修补砖面上缺损的人物与器物纹样。","这块缺失的砖画碎片交给你，让这幅庖厨古砖恢复原貌吧。"},
