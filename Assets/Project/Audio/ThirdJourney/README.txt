@@ -1,0 +1,1 @@
+Original procedurally synthesized game cues: four-beat hoof impacts, water noise, wooden wheel knocks, harness bell, wind, crow-like calls and ambush foley. Authored for this project; editable WAV sources. Distance/pan/fades and SFX settings applied at runtime.
