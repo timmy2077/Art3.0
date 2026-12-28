@@ -97,6 +97,8 @@ namespace DustBricks.Reforge
             string json=SaveManager.Instance.GetString(SaveKey,"");
             if(!string.IsNullOrEmpty(json))try{var loaded=JsonUtility.FromJson<ReforgeState>(json);if(ReforgeRules.IsValid(loaded)&&loaded.chapter==chapter)State=loaded;}catch(Exception e){Debug.LogWarning("重制进度暂未恢复："+e.Message);}
             if(chapter==1)ReforgeWaterNetwork.Ensure(State);
+            if(chapter==2&&!State.done[0])
+                for(int i=0;i<ReforgeRules.SmokeBoardCount;i++)State.values[ReforgeRules.SmokeBoardStart+i]=ReforgeRules.SmokeScreenshotLayout[i];
             SaveManager.Instance.SetString("Game.ResumeScene","Level"+chapter);SaveManager.Instance.SetInt("Game.Started",1);SaveManager.Instance.Save();
         }
         public void RestartRoadRun()

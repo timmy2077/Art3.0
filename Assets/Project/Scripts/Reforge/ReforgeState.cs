@@ -37,6 +37,7 @@ namespace DustBricks.Reforge
         // Screenshot layout: smoke enters from the lower-left, crosses the bottom row,
         // turns into the right column, then exits through the upper chimney.
         public static readonly int[] SmokeSolution = { 2, 2, 2, 2, 1, 0, 0, 0, 0, 0, 1, 1, 1, 1, 0 };
+        public static readonly int[] SmokeScreenshotLayout = { 3, 3, 2, 1, 0, 3, 2, 1, 0, 0, 1, 1, 1, 1, 0 };
         public static readonly string[] Titles = { "被打乱的春耕图", "一场未开的宴席", "驿路寻踪", "四方星室", "一场未完的家宴" };
         public static readonly string[] BrickIds = { "gengzhong", "paochu", "yishi", "sishen", "muzhu" };
         public static readonly string[] EggIds = { "farming_secret_caisang", "paochu_secret_baixi", "yishi_secret_shoulie", "sishen_secret_yuren", "muzhu_secret_fengque" };
@@ -66,7 +67,7 @@ namespace DustBricks.Reforge
             var s = new ReforgeState { chapter = chapter };
             for (int i = 0; i < s.values.Length; i++) s.values[i] = -1;
             if (chapter == 1) { s.values[0] = 1; s.values[1] = 3; s.values[2] = 0; for (int i = 3; i < 7; i++) s.values[i] = 0; ReforgeWaterNetwork.Ensure(s); }
-            if (chapter == 2) { s.values[0] = 1; s.values[1] = 0; s.values[2] = 2; s.values[3] = 2; s.values[4] = 0; s.values[11] = s.values[12] = 0; for(int i=0;i<SmokeBoardCount;i++)s.values[SmokeBoardStart+i]=(SmokeSolution[i]+(i*3+1)%4)%4; s.values[SmokeBoardStart+SmokeBlockedCell]=SmokeSolution[SmokeBlockedCell]; }
+            if (chapter == 2) { s.values[0] = 1; s.values[1] = 0; s.values[2] = 2; s.values[3] = 2; s.values[4] = 0; s.values[11] = s.values[12] = 0; for(int i=0;i<SmokeBoardCount;i++)s.values[SmokeBoardStart+i]=SmokeScreenshotLayout[i]; }
             if (chapter == 3) { s.values[0] = s.values[1] = s.values[2] = 0; s.seen[0] = true; }
             if (chapter == 4) { s.values[0] = 3; for (int i = 5; i <= 8; i++) s.values[i] = 2; s.values[20] = 0; }
             if (chapter == 5) s.values[20] = 0;
