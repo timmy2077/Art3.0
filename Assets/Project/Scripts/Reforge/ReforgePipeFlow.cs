@@ -67,7 +67,7 @@ namespace DustBricks.Reforge
             // The trace is intentionally diagnostic: before success it stops at the first uncorrected turn;
             // after success it shows the alternate route around the blocked cell to the chimney.
             if(!ReforgeRules.SmokeSolved(values)){points.Add(new Vector2(300,-530));return points.ToArray();}
-            int[,] route={{2,0},{2,1},{1,1},{1,2},{0,2},{0,3},{0,4}};
+            int[,] route={{2,0},{2,1},{2,2},{2,3},{2,4},{1,4},{0,4}};
             for(int i=1;i<route.GetLength(0);i++)points.Add(new Vector2(240+route[i,1]*175,-(140+route[i,0]*195)));
             points.Add(new Vector2(940,-35));return points.ToArray();
         }

@@ -34,7 +34,9 @@ namespace DustBricks.Reforge
         public const int SmokeBoardStart = 16;
         public const int SmokeBoardCount = 15;
         public const int SmokeBlockedCell = 7;
-        public static readonly int[] SmokeSolution = { 1, 2, 1, 0, 2, 3, 0, 1, 1, 0, 2, 3, 0, 1, 3 };
+        // Screenshot layout: smoke enters from the lower-left, crosses the bottom row,
+        // turns into the right column, then exits through the upper chimney.
+        public static readonly int[] SmokeSolution = { 2, 2, 2, 2, 1, 0, 0, 0, 0, 0, 1, 1, 1, 1, 0 };
         public static readonly string[] Titles = { "被打乱的春耕图", "一场未开的宴席", "驿路寻踪", "四方星室", "一场未完的家宴" };
         public static readonly string[] BrickIds = { "gengzhong", "paochu", "yishi", "sishen", "muzhu" };
         public static readonly string[] EggIds = { "farming_secret_caisang", "paochu_secret_baixi", "yishi_secret_shoulie", "sishen_secret_yuren", "muzhu_secret_fengque" };
