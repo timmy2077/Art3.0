@@ -21,6 +21,25 @@ public static partial class ReforgeTools
     public static void RebuildAndBuildEditableWindows(){RebuildEditableForValidation();BuildWindows();}
     public static void RefreshEditableHomeAndBuildWindows(){rebuildEditable=true;try{MakeScene("Index",true,false,1,AssetDatabase.LoadAssetAtPath<ReforgeArtCatalog>("Assets/Project/Resources/Reforge/Catalog.asset"));}finally{rebuildEditable=false;}BuildWindows();}
     public static void RefreshEditableRoadAndBuildWindows(){rebuildEditable=true;try{MakeScene("Level3",false,false,3,AssetDatabase.LoadAssetAtPath<ReforgeArtCatalog>("Assets/Project/Resources/Reforge/Catalog.asset"));}finally{rebuildEditable=false;}PatchFarmObstaclesAndBuildWindows();}
+    public static void RepairInkCanvasRenderers()
+    {
+        if(EditorApplication.isPlayingOrWillChangePlaymode)throw new InvalidOperationException("请先退出运行模式。");
+        int repaired=0;
+        foreach(string path in Directory.GetFiles("Assets/Project/Prefabs/Reforged","*.prefab",SearchOption.AllDirectories).Select(p=>p.Replace('\\','/')))
+        {
+            var root=PrefabUtility.LoadPrefabContents(path);bool dirty=false;
+            try
+            {
+                foreach(var ink in root.GetComponentsInChildren<DustBricks.Reforge.ReforgeInkPath>(true))
+                {
+                    if(ink.GetComponent<CanvasRenderer>()==null){ink.gameObject.AddComponent<CanvasRenderer>();dirty=true;repaired++;}
+                }
+                if(dirty)PrefabUtility.SaveAsPrefabAsset(root,path);
+            }
+            finally{PrefabUtility.UnloadPrefabContents(root);}
+        }
+        AssetDatabase.SaveAssets();Directory.CreateDirectory(Output);File.WriteAllText(Output+"/ink-canvas-repair.txt","repaired="+repaired+" utc="+DateTime.UtcNow.ToString("o"));
+    }    public static void RefreshEditableKitchen(){var catalog=AssetDatabase.LoadAssetAtPath<ReforgeArtCatalog>("Assets/Project/Resources/Reforge/Catalog.asset");rebuildEditable=true;try{MakeScene("Level2",false,false,2,catalog);}finally{rebuildEditable=false;}}
     public static void RefreshEditableKitchenAndBuildWindows(){var catalog=AssetDatabase.LoadAssetAtPath<ReforgeArtCatalog>("Assets/Project/Resources/Reforge/Catalog.asset");foreach(string id in new[]{"chef_left","chef_right","chef_table"}){string path=ArtRoot+id+".png";AssetDatabase.ImportAsset(path,ImportAssetOptions.ForceSynchronousImport);var importer=(TextureImporter)AssetImporter.GetAtPath(path);importer.textureShape=TextureImporterShape.Texture2D;importer.textureType=TextureImporterType.Sprite;importer.spriteImportMode=SpriteImportMode.Single;importer.mipmapEnabled=false;importer.alphaIsTransparency=true;importer.SaveAndReimport();}catalog.chefParts=new[]{Sprite("chef_left"),Sprite("chef_right"),Sprite("chef_table")};EditorUtility.SetDirty(catalog);AssetDatabase.SaveAssets();rebuildEditable=true;try{MakeScene("Level2",false,false,2,catalog);}finally{rebuildEditable=false;}BuildWindows();}
     [MenuItem("尘封砖语/重制/打开重制主页")]
     public static void OpenHome()
@@ -35,7 +54,9 @@ public static partial class ReforgeTools
         string action=File.ReadAllText(request).Trim();File.Delete(request);
         try{
             if(action=="guest-seats-install")ReforgeGuestSeatingTools.Apply();if(action=="guest-seats-verify")ReforgeGuestSeatingVerification.Run();
-            if(action=="shared-ui-install")ReforgeSharedUITools.Install();if(action=="shared-ui-verify")ReforgeSharedUITools.Verify();
+            if(action=="farm-hud-compact")ReforgeStoneHudTools.ApplyCompactTopBar();
+            if(action=="farm-hud-compact-verify")ReforgeStoneHudVerification.VerifyCompactPrefab();
+            if(action=="repair-ink-canvas")ReforgeTools.RepairInkCanvasRenderers();if(action=="smoke-rebuild")ReforgeTools.RefreshEditableKitchen();if(action=="smoke-prefabs-15")SmokePrefabAuthoring.Run();if(action=="smoke-blocked-rules-verify")SmokePrefabAuthoring.VerifyBlockedRulesOnly();if(action=="shared-ui-install")ReforgeSharedUITools.Install();if(action=="shared-ui-verify")ReforgeSharedUITools.Verify();
             if(action=="status"){Directory.CreateDirectory(Output);File.WriteAllText(Output+"/status.txt","play="+EditorApplication.isPlaying+" scene="+SceneManager.GetActiveScene().path+" utc="+DateTime.UtcNow.ToString("o"));}
             if(action=="farm-drainage-install")ReforgeFarmDrainageTools.Install();
             if(action=="farm-drainage-qa")ReforgeFarmDrainageTools.BuildQA();

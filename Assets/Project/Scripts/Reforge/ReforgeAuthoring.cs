@@ -136,7 +136,7 @@ namespace DustBricks.Reforge
         }
         public void PrepareTestStage(bool reset)
         {
-            if(home||menu)return;if(reset){State=ReforgeRules.Create(chapter);}else{for(int i=0;i<8;i++)State.done[i]=true;if(chapter==1){State.values[3]=State.values[4]=1;State.values[5]=State.values[6]=0;State.done[3]=false;}if(chapter==3)State.node=0;if(chapter==4)for(int i=0;i<4;i++)State.values[i+1]=ReforgeRules.GodPositions[i];if(chapter==5)State.values[20]=0;}
+              if(home||menu)return;if(reset){State=ReforgeRules.Create(chapter);}else{for(int i=0;i<8;i++)State.done[i]=true;if(chapter==1){State.values[3]=State.values[4]=1;State.values[5]=State.values[6]=0;State.done[3]=false;}if(chapter==3)State.node=0;if(chapter==4)for(int i=0;i<4;i++)State.values[i+1]=ReforgeRules.GodPositions[i];if(chapter==5)State.values[20]=0;}
             Save();Close();DrawWorldDetails();RefreshRail();if(farmYard!=null)farmYard.Bind(this);if(roadJourney!=null)roadJourney.Show(State.node);
         }
         private void RenderMap()

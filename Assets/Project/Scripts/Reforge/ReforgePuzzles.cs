@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using UnityEngine;
 using UnityEngine.UI;
 using U = DustBricks.Reforge.ReforgeUI;
@@ -9,8 +10,7 @@ namespace DustBricks.Reforge
     {
         private int[] secretPieces={1,2,0};
         private string waterTrialMessage="点渠片旋转，点闸门开关；接好后试水。";
-        private string smokeTrialMessage="烟道看起来已经接上了。先旋转转接处，再拉风箱观察烟流。";
-        private bool smokeBlockedRevealed;
+        private string smokeTrialMessage="点击管道旋转，接通入口与烟囱后拉风箱试火。";
         private void RotatePipe(bool smoke,int id)
         {
             if(smoke)smokeTrialMessage="烟道已转动，请再次拉风箱检查。";else waterTrialMessage="画片已转动，请再次试水检查。";
@@ -19,10 +19,9 @@ namespace DustBricks.Reforge
         private void TestPipe(bool smoke)
         {
             var result=Act(smoke?"stove.fire":"water.test",0,null,false);
-            if(smoke&&!result.success)smokeBlockedRevealed=true;
             if(smoke)smokeTrialMessage=result.message;else waterTrialMessage=result.message;
             RenderOverlay();var flow=content.GetComponentInChildren<ReforgePipeFlow>(true);
-            flow.Begin(smoke?SmokeTrace.Build(State.values):ReforgePipeTrace.Build(State.values),smoke?new Color(.30f,.25f,.21f):result.success?new Color(.12f,.48f,.54f):new Color(.72f,.32f,.16f));
+            flow.Begin(smoke?SmokeTrace.Build(State.values):ReforgePipeTrace.Build(State.values),smoke?new Color(.83f,.81f,.76f):result.success?new Color(.12f,.48f,.54f):new Color(.72f,.32f,.16f));
         }
         private void RenderPuzzle()
         {
@@ -43,97 +42,78 @@ namespace DustBricks.Reforge
         }
         private void PipePuzzle(bool smoke)
         {
-            if(!smoke){RenderWaterGrid();return;}
-            RenderSmokeGridLikeWater();return;
-            /*
-            // The old smoke prefab only authored three cells. Allow the expanded 4x4 board
-            // to create its additional editable nodes on first open, then reuse them.
-            bool authored=U.Baking;U.Baking=true;DrawSmokeBoard();U.Baking=authored;
-            Aside(smokeBlockedRevealed?"烟流在某一段突然爆裂，说明这段烟道已经堵死。\n\n记住红色位置，旋转其他转接处，把烟改道到上方烟囱。":"烟从左下炉膛进入，目标是从上方烟囱排出。\n\n点击16个转接处旋转烟道。先试火观察烟流，哪里爆红，哪里就是需要绕开的段落。","观察烟道积灰",()=>Observe(0));
-            U.Button(content,smoke?"StoveFire":"WaterTest",smoke?"拉风箱 · 点火":"试水",1180,475,505,78,()=>TestPipe(smoke),true,31);
-            if(!smoke)U.Button(content,"WaterLatch","查看水轮卡扣",1180,575,505,65,()=>Observe(1));
-            else U.Button(content,"SmokeNext","检查储物处酒壶",1180,575,505,65,()=>Open("vase"));
-            string status=smoke?(State.done[0]?"烟道已通 · 炉火已燃 · 已取得炭":"炉火未燃 · 烟道待接通"):
-                "水轮："+(State.done[2]?"已停转":State.done[0]?"已带动":"未启动")+"    卡扣："+(State.done[1]?"已锁住木梁":"未锁住")+"\n牛道："+(State.done[2]?"已退水，可引牛通行":"尚未退水");
-            ReforgePipeFlow.Bind(content,smoke?smokeTrialMessage:waterTrialMessage,status);
-            */
+            if(smoke)RenderSmokeGridLikeWater();else RenderWaterGrid();
         }
         private void RenderSmokeGridLikeWater()
         {
-            bool baking=U.Baking;U.Baking=true;
-            var background=overlay.Find("全屏底图")?.GetComponent<Image>();
-            if(background!=null){background.sprite=Resources.Load<Sprite>("Reforge/Art/water-brick-surface");background.type=Image.Type.Simple;background.color=Color.white;}
-            var close=overlay.Find("CloseOverlay")?.GetComponent<Image>();
-            if(close!=null){close.sprite=Resources.Load<Sprite>("Reforge/Art/water-brick-tile");close.type=Image.Type.Sliced;close.color=WaterStone;}
-            U.Line(overlay,new Vector2(65,112),new Vector2(1850,112),new Color(.40f,.33f,.26f,.26f),2,"烟道页眉线");
-            string goal=State.done[0]?"炉火已燃，取得冷炭":"接通烟道，让烟从上方烟囱排出";
-            string statusLine="烟道 · "+(State.done[0]?"已通":"未通")+"     炉火 · "+(State.done[0]?"已燃":"未燃")+"     故障 · "+(smokeBlockedRevealed?"已显现":"待试火");
-            U.Text(overlay,"本次目标",goal,650,36,780,48,29,WaterInk,true);
-            U.Text(overlay,"机关现状",statusLine,650,83,800,30,21,U.Muted);
-            WaterButton(overlay,"SmokeHelp","？",1470,25,70,65,()=>{smokeBlockedRevealed=!smokeBlockedRevealed;RenderOverlay();});
-
-            // Same board geometry as the water puzzle: one large brick-backed board,
-            // three pipe layers, direct cell hit areas, and the same outlet labels.
-            var board=U.Rect(content,"烟道棋盘_整体缩放",245,45,1150,720);board.localScale=Vector3.one*1.13f;
-            var backing=U.Panel(board,"烟道砖板承托",145,45,715,575,new Color(.43f,.37f,.29f,.18f));backing.sprite=null;backing.color=new Color(.43f,.37f,.29f,.18f);
-            const float left=240,top=140,cellX=175,cellY=195;Vector2[] dirs={Vector2.up,Vector2.right,Vector2.down,Vector2.left};
-            var layerRoots=new Transform[3];
-            for(int layer=0;layer<3;layer++)layerRoots[layer]=U.Rect(board,new[]{"烟岸_整层","烟壁_整层","烟底_整层"}[layer],0,0,1150,720);
-            for(int row=0;row<3;row++)for(int col=0;col<5;col++)
-            {
-                int id=row*5+col;int value=State.values[ReforgeRules.SmokeBoardStart+id];Vector2 c=new Vector2(left+col*cellX,top+row*cellY);bool red=id==ReforgeRules.SmokeBlockedCell&&smokeBlockedRevealed;int capture=id;
-                var button=WaterButton(board,"SmokeRotate"+id,"",c.x-83,c.y-83,166,166,()=>RotatePipe(true,capture),false,20);button.image.color=new Color(1,1,1,0);button.transition=Selectable.Transition.None;
-                for(int port=0;port<2;port++){Vector2 d=dirs[(port+value)%4];d.y=-d.y;Vector2 end=c+d*88;SmokeChannel(layerRoots,"烟管"+id+"_"+port,c,end,red);}
-                U.Ring(board,c,9,red?new Color(.78f,.10f,.07f):WaterInk,4);
-                U.Text(board,"烟道片标记"+id,(id+1).ToString("00"),c.x-25,c.y+48,50,26,16,red?U.Rust:U.Muted,false,TextAnchor.MiddleCenter);
-                if(red)U.Text(board,"烟爆裂"+id,"!",c.x-25,c.y-40,50,70,42,Color.white,true,TextAnchor.MiddleCenter);
+            var background=overlay.Find("全屏底图").GetComponent<Image>();
+            if(U.Baking||!Application.isPlaying){
+                background.sprite=Resources.Load<Sprite>("Reforge/Art/water-brick-surface");
+                background.type=Image.Type.Simple;background.color=Color.white;
+                var close=overlay.Find("CloseOverlay").GetComponent<Image>();
+                close.sprite=Resources.Load<Sprite>("Reforge/Art/water-brick-tile");
+                close.type=Image.Type.Sliced;close.color=WaterStone;
             }
-            SmokeChannel(layerRoots,"炉膛进烟管",new Vector2(40,top+2*cellY),new Vector2(left-83,top+2*cellY),false);
-            U.Text(board,"炉膛标签","炉膛进烟",-8,top+2*cellY-28,150,40,23,WaterInk);
-            SmokeChannel(layerRoots,"上方烟囱管",new Vector2(left+4*cellX,top-83),new Vector2(left+4*cellX,35),false);
-            U.Text(board,"烟囱标签","上方烟囱",left+4*cellX-42,-35,170,40,23,U.Rust);
-            U.Ring(board,new Vector2(995,335),38,WaterInk,4);U.Ring(board,new Vector2(995,335),6,WaterInk,3);U.Text(board,"烟轮标签","烟轮",1043,316,120,40,25,WaterInk,true);
-            U.Line(board,new Vector2(973,518),new Vector2(1021,530),WaterBlue,4,"烟流出口纹一");U.Line(board,new Vector2(973,531),new Vector2(1021,543),WaterBlue,4,"烟流出口纹二");
-            U.Text(board,"烟道出口标签","烟气出口",1045,520,150,40,24,WaterInk,true);
-
-            WaterButton(content,"InspectAside","观察烟道积灰",30,850,245,64,()=>Observe(0),false,26);
+            U.Line(overlay,new Vector2(65,112),new Vector2(1850,112),U.LineColor,2,"烟道页眉线");
+            U.Text(overlay,"本次目标",State.done[0]?"炉火已燃，已取得冷炭":"旋转管道，接通入口与烟囱",650,36,780,48,29,WaterInk,true);
+            U.Text(overlay,"机关现状",State.done[0]?"烟道 · 已通　　炉火 · 已燃":"烟道 · 待接通　　炉火 · 未燃",650,83,800,30,21,U.Muted);
+            var board=U.Rect(content,"烟道棋盘_整体缩放",245,45,1150,720);
+            if(U.Baking||!Application.isPlaying)board.localScale=Vector3.one*1.13f;
+            var backing=U.Panel(board,"烟道砖板承托",145,45,890,575,new Color(.43f,.37f,.29f,.18f));
+            if(U.Baking||!Application.isPlaying){backing.sprite=null;backing.color=new Color(.43f,.37f,.29f,.18f);}
+            for(int tile=0;tile<ReforgeRules.SmokeBoardCount;tile++){
+                int id=tile;Vector2 p=SmokeTrace.Center(tile);Vector2 c=new Vector2(p.x,-p.y);
+                var button=WaterButton(board,"SmokeRotate"+id,"",c.x-83,c.y-83,166,166,()=>RotatePipe(true,id),false,20);
+                if(U.Baking||!Application.isPlaying)button.image.color=Color.white;
+                button.interactable=tile!=ReforgeRules.SmokeBlockedCell||!State.done[ReforgeRules.SmokeBlockRevealed];
+                U.Text(button.transform,"烟道片标记",(id+1).ToString("00"),10,8,70,30,19,U.Muted);
+            }
+            var layers=new Transform[3];
+            for(int layer=0;layer<3;layer++)layers[layer]=U.Rect(board,new[]{"烟岸_整层","烟壁_整层","烟底_整层"}[layer],0,0,1150,720);
+            for(int tile=0;tile<ReforgeRules.SmokeBoardCount;tile++){
+                int rotation=State.values[ReforgeRules.SmokeBoardStart+tile];
+                bool blocked=tile==ReforgeRules.SmokeBlockedCell&&State.done[ReforgeRules.SmokeBlockRevealed];
+                SmokeChannel(layers,"烟管_"+tile,SmokeTrace.TilePath(tile,rotation),blocked);
+            }
+            SmokeChannel(layers,"入口管",new[]{SmokeTrace.Inlet,SmokeTrace.Center(10)+Vector2.left*87.5f});
+            SmokeChannel(layers,"烟囱管",new[]{SmokeTrace.Center(4)+Vector2.up*97.5f,SmokeTrace.Chimney});
+            U.Text(board,"入口标签","入口",-15,477,150,40,25,WaterInk,true);
+            U.Text(board,"烟囱标签","烟囱",980,-12,110,40,25,WaterInk,true);
+            var flowRect=U.Rect(board,"试火烟流",0,0,1150,720);
+            U.Component<CanvasRenderer>(flowRect.gameObject);
+            var ink=U.Component<ReforgeInkPath>(flowRect.gameObject);
+            if(U.Baking||!Application.isPlaying){ink.width=21;ink.smoothEdges=true;ink.brushAmount=.16f;ink.paintTexture=Resources.Load<Texture2D>("Reforge/Art/water-channel-pigment");}
+            ink.raycastTarget=false;U.Component<ReforgePipeFlow>(flowRect.gameObject);
+            WaterButton(content,"InspectAside","观察残画",30,850,245,64,()=>Observe(0),false,26);
             WaterButton(content,"StoveFire","拉风箱 · 点火",1430,850,330,64,()=>TestPipe(true),true,30);
             U.Text(content,"试验结果",smokeTrialMessage,325,847,1090,80,24,WaterInk);
-            string result=State.done[0]?"烟流已通过旁路，炉火燃起。":"烟道尚未试火。旋转管道后点火，故障段会变红。";
-            ReforgePipeFlow.Bind(content,smokeTrialMessage,result);
-            U.Baking=baking;
         }
-        private static void SmokeChannel(Transform parent,string name,Vector2 from,Vector2 to,bool red){SmokeChannel(new[]{parent},name,from,to,red);}
-        private static void SmokeChannel(Transform[] layers,string name,Vector2 from,Vector2 to,bool red)
+        private static void SmokeChannel(Transform[] layers,string name,Vector2[] points,bool blocked=false)
         {
-            Color[] colors=red?new[]{new Color(.83f,.22f,.16f),new Color(.66f,.12f,.08f),new Color(.88f,.30f,.22f)}:new[]{new Color(.86f,.73f,.51f),new Color(.43f,.30f,.17f),new Color(.50f,.50f,.49f)};
+            Color[] colors={new Color(.86f,.73f,.51f),new Color(.43f,.30f,.17f),new Color(.48f,.47f,.44f)};
+            if(blocked)colors=new[]{new Color(.95f,.43f,.24f),new Color(.58f,.14f,.10f),new Color(.87f,.21f,.13f)};
             float[] widths={40,34,28};
             for(int i=0;i<3;i++){
-                Transform target=layers.Length>i&&layers[i]!=null?layers[i]:layers[0];string layer=name+"_层"+i;U.Line(target,from,to,colors[i],widths[i],layer);
-                var line=target.Find(layer)?.GetComponent<ReforgeInkPath>();
-                if(line!=null){line.smoothEdges=true;line.brushAmount=.28f;line.paintTexture=Resources.Load<Texture2D>("Reforge/Art/water-channel-pigment");line.SetVerticesDirty();}
+                var r=U.Rect(layers[i],name,0,0,1150,720);
+                U.Component<CanvasRenderer>(r.gameObject);
+                var ink=U.Component<ReforgeInkPath>(r.gameObject);
+                if(U.Baking||!Application.isPlaying){ink.width=widths[i];ink.smoothEdges=true;ink.brushAmount=.28f;ink.paintTexture=Resources.Load<Texture2D>("Reforge/Art/water-channel-pigment");}
+                ink.color=colors[i];
+                ink.points=points;ink.raycastTarget=false;ink.SetVerticesDirty();ink.SetMaterialDirty();
             }
         }
-        private void DrawSmokeBoard()
+        public void AuthorSmokePanel(RectTransform panel)
         {
-            const int cols=4,rows=4;const float left=125,top=95,cell=205;
-            Color ink=new Color(.35f,.30f,.24f);Vector2[] dirs={Vector2.up,Vector2.right,Vector2.down,Vector2.left};
-            // A continuous board like the first level: pale paper cells sit under one shared pipe network.
-            for(int row=0;row<rows;row++)for(int col=0;col<cols;col++)U.Panel(content,"烟道底格"+(row*cols+col),left+col*cell-91,top+row*cell-91,182,182,new Color(.88f,.78f,.58f,.28f));
-            U.Line(content,new Vector2(35,top+cell*3+cell*.5f),new Vector2(left,top+cell*3+cell*.5f),ink,16);
-            U.Text(content,"炉膛进烟","炉膛进烟",0,top+cell*3+cell*.5f-28,125,55,24,U.Rust);
-            U.Line(content,new Vector2(left+cell*3+cell*.5f,top),new Vector2(left+cell*3+cell*.5f,35),ink,16);
-            U.Text(content,"上方烟囱","上方烟囱",left+cell*3-15,0,180,45,24,U.Rust);
-            for(int row=0;row<rows;row++)for(int col=0;col<cols;col++){
-                int id=row*cols+col;Vector2 c=new Vector2(left+col*cell,top+row*cell);bool blocked=id==ReforgeRules.SmokeBlockedCell;
-                int value=State.values[ReforgeRules.SmokeBoardStart+id];
-                Color pipe=blocked&&smokeBlockedRevealed?new Color(.78f,.12f,.08f):ink;
-                int capture=id;U.Button(content,"SmokeRotate"+id,"",c.x-70,c.y-70,140,140,()=>RotatePipe(true,capture));
-                // The blocked segment looks identical until smoke reaches it; then the whole segment flashes red.
-                for(int port=0;port<2;port++){Vector2 d=dirs[(port+value)%4];d.y=-d.y;U.Line(content,c,c+d*96,pipe,22);}
-                U.Ring(content,c,11,pipe,4);if(blocked&&smokeBlockedRevealed)U.Text(content,"烟爆裂"+id,"!",c.x-25,c.y-31,50,62,42,Color.white,true,TextAnchor.MiddleCenter);
-            }
-            if(smokeBlockedRevealed)U.Text(content,"堵塞提示","烟流到这里爆裂\n请改走旁边管道",left+cell+35,top+cell+70,190,75,22,U.Rust,true);
+            bool oldBaking=U.Baking;U.Baking=true;U.Begin();
+            try{
+                U.Font=art.bodyFont;U.TitleFont=art.titleFont;U.Surface=art.parchment;
+                State=ReforgeRules.Create(2);overlay=panel;
+                var shade=U.Panel(panel,"全屏底图",0,0,1920,1080,U.Paper);shade.raycastTarget=true;
+                U.Text(panel,"近景标题","烟道与风箱",65,30,1400,65,40,U.Ink,true);
+                U.Button(panel,"CloseOverlay","返回 Esc",1600,25,250,65,Close,false,26);
+                content=U.Rect(panel,"内容",60,135,1800,930);U.Clear(content);
+                RenderSmokeGridLikeWater();
+            }finally{U.Baking=oldBaking;}
         }
         private void CowPuzzle()
         {
@@ -244,6 +224,16 @@ namespace DustBricks.Reforge
         }
         private void RenderSecret()
         {
+            if (State.egg && content.Find("已收录彩蛋") != null && !U.Baking)
+            {
+                var picture = content.Find("已收录彩蛋").GetComponent<Image>();
+                picture.gameObject.SetActive(true);
+                picture.sprite = art.secretBricks[chapter-1];
+                var text = content.Find("彩蛋说明").GetComponent<Text>();
+                text.gameObject.SetActive(true);
+                text.text = ReforgeRules.EggTitles[chapter-1] + "已收录。";
+                return;
+            }
             if(State.egg){U.Art(content,"已收录彩蛋",art.secretBricks[chapter-1],10,0,1110,640);U.Text(content,"彩蛋说明",ReforgeRules.EggTitles[chapter-1]+"已收录。\n\n可以在画像砖录中放大查看。",1190,70,500,200,34,U.Ink,true);return;}
             if(chapter==1){U.Text(content,"桑树线索","田边桑树仍有一段细渠。转动画片时，分水渠也能接向西侧。\n\n让水抵达桑树，再到树后查看。",50,50,1000,300,34);U.Art(content,"桑树砖角",State.done[4]?art.secretBricks[0]:art.backgrounds[0],1160,40,540,390);U.Button(content,"SecretFarmWater","查看画片",80,460,500,80,()=>Open("water"));U.Button(content,"SecretFarmCollect","调查树后砖角",700,460,750,80,()=>Act("egg.collect"),true);return;}
             if(chapter==2){DrumPuzzle();return;}

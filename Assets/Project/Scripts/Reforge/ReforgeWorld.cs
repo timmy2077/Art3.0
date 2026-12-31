@@ -9,7 +9,7 @@ namespace DustBricks.Reforge
     {
         private string Opening()
         {
-            string[] text={"耕民望着停下的犁。渠口断了，木梁横着，两头牛仍在等候。先看看田边残画。","庖长：客人已经到了，可这场宴席怎么也开不了。后厨、酒壶与宴厅都可调查。","风沙吹散了领路人。驿使将残图交给你，请你走在前面带路。","四神星室沉寂，中央星盘的方位已经错乱。右侧石梁仍留着一个清楚的字。","宅院备好一席家宴，主人席却空着。车马、家书与等候的人，似乎讲述着同一件事。"};return text[chapter-1];
+            string[] text={"耕民望着停下的犁。渠口断了，木梁横着，两头牛仍在等候。先看看田边残画。","庖长：客人已经到了，可这场宴席怎么也开不了。后厨、酒壶与宴厅都可调查。","风沙吹散了领路人。驿使将残图交给你，请你走在前面带路。","四神星室沉寂，中央星盘的方位已经错乱。右侧石梁仍留着一个清楚的字。","车马已经备好。护送墓主出游，先从空地出发，穿过泥地和窄桥，抵达远处的宅院。"};return text[chapter-1];
         }
         private string Objective()
         {
@@ -20,19 +20,46 @@ namespace DustBricks.Reforge
                 case 2:if(!State.done[0])return "先让灶台通风。\n\n旋转烟道，拉动风箱检查积灰与断口。";if(!State.done[2])return "炉火已经恢复。\n\n储物处的酒壶底座似乎有夹层。";if(!State.done[3])return "旧签墨淡，浅刻仍在。\n\n覆上薄纸，用冷炭轻拓显字。";if(!State.done[4]||!State.done[5])return "解读拓片谜句，对照三桌菜肴安排宾客；器物用途另有残画可查。\n\n所有依据都在宴厅里。";return "宾客与器物已归位。\n\n观察残画中的动作先后，让宴席开始。";
                 case 3:return State.node>=6?"驿使已经抵达柳泉驿。":"路口 "+(State.node+1)+" / 6\n"+RoadNames[State.node]+"\n\n调查附近线索，对照残图，再带驿使选择道路。";
                 case 4:if(!State.done[0])return "先确定真实北向。\n\n右侧石梁与底座刻线，是不会跟着外圈转动的参照。";if(!ReforgeRules.PositionsReady(State))return "依照四方残碑安放画像。\n\n放对位置会开启外廊，朝向证据在外廊里。";return "四神已归位。\n\n调查星轨和残纹，调整画像整体朝向，最后验算环形星路。";
-                case 5:if(!State.done[0])return "归来的人是谁？\n\n对照家书、主人席与人物特征，在身份板建立结论。";if(!State.done[1])return "几段生活画面怎样关联？\n\n比较车轮、信件、食物和外衣，建立事件关系。";return "身份与事件得到印证。\n\n将人物放回三幅残画，让动作重新接续。";
+                case 5:
+                    if(!State.done[0])return "出游队伍还没有启程。\n\n在空地接好车驾，认识乘车者、御者和随行者。";
+                    if(!State.done[1])return "车轮陷进泥地。\n\n找木板铺到轮下，让御者控马、随行者推车。";
+                    if(!State.done[2])return "窄桥损坏。\n\n把七块木板分别拖到桥面缺口，车马才有路通过。";
+                    if(!State.done[3])return "宅院就在前方。\n\n完成最后一段行进，让人物进入院内休息。";
+                    if(!State.done[20])return "车马已抵达宅院。打开拼图，复原墓主出游图。";
+                    return "旅程完成。\n\n仍可回到宅院寻找凤阙图彩蛋。";
             }return "调查场景。";
         }
         private string Ending()
         {
-            string[] text={"水穿过田口，\n犁接上双牛。\n\n一幅春耕图，\n重新向前。","置盘、举杯、奏乐，\n停住的宴席有了声音。\n\n器物与劳作，\n留下生活的痕迹。","风沙尽头，\n家书终于送达。\n\n一人一骑，\n连起远方与归途。","四方归位，\n星轨接续。\n\n古人对天地的想象，\n在砖面上重新发亮。","驿使送信，家人备宴，\n归途与等候在此相逢。\n\n砖上留下的，\n是曾经有人生活过的世界。"};return text[chapter-1];
+            string[] text={"水穿过田口，\n犁接上双牛。\n\n一幅春耕图，\n重新向前。","置盘、举杯、奏乐，\n停住的宴席有了声音。\n\n器物与劳作，\n留下生活的痕迹。","风沙尽头，\n家书终于送达。\n\n一人一骑，\n连起远方与归途。","四方归位，\n星轨接续。\n\n古人对天地的想象，\n在砖面上重新发亮。","车马穿过泥地与窄桥，\n终于抵达宅院。\n\n砖上留下的，\n是曾经有人出游的世界。"};return text[chapter-1];
         }
         private void Observe(int i){Act("inspect",i,null,false);Open("evidence",i);}
         private void RefreshScene(){DrawWorldDetails();RefreshRail();}
         private void Spot(string id,string title,float x,float y,Action action,bool primary=false)
         {
-            float px=x*1275,py=y*850;var scale=worldDetails.GetComponent<ReforgeCoordinateSpace>().scale;Vector2 point=new Vector2(px*scale.x,-py*scale.y-95);var b=U.Button(worldDetails,id,title,px-90/scale.x,py-28/scale.y,180,56,()=>Walker.Go(point,action),primary,23);
-            U.Ring(worldDetails,new Vector2(px,py-42),11,primary?U.Rust:U.Ink,3);
+            float px=x*1275,py=y*850;var scale=worldDetails.GetComponent<ReforgeCoordinateSpace>().scale;Vector2 point=new Vector2(px*scale.x,-py*scale.y-95);bool dynamicJourneySpot=chapter==5&&!U.Baking;bool previousBaking=U.Baking;if(dynamicJourneySpot)U.Baking=true;var b=U.Button(worldDetails,id,title,px-90/scale.x,py-28/scale.y,180,56,()=>Walker.Go(point,action),primary,23,outline:chapter!=1 && !UsesCompactHUD && !dynamicJourneySpot);
+            if(dynamicJourneySpot)U.Baking=previousBaking;
+            if (!UsesCompactHUD)
+                U.Ring(worldDetails,new Vector2(px,py-42),11,primary?U.Rust:U.Ink,3);
+            else if (id == "FarmFarmer")
+                b.transform.Find("手绘圆纹").gameObject.SetActive(true);
+            else
+            {
+                var visual = b.transform.Find("调查标记");
+                if (visual == null)
+                {
+                    var label = CreateInvestigationLabel(b.transform, title, () => b.onClick.Invoke());
+                    visual = label.transform;
+                    var rect = (RectTransform)visual;
+                    rect.anchoredPosition = Vector2.zero;
+                    rect.sizeDelta = ((RectTransform)b.transform).sizeDelta;
+                    b.image.color = Color.clear;
+                }
+                foreach (var node in visual.GetComponentsInChildren<ReforgeViewNode>(true))
+                    node.gameObject.SetActive(true);
+                visual.GetComponentInChildren<Text>(true).text = title;
+                b.transform.Find("Label").gameObject.SetActive(false);
+            }
             hotspots.Add(new Hotspot{point=point,action=action,title=title});
         }
         private void Actor(int index,float x,float y,float w=170,float h=210)
@@ -75,13 +102,15 @@ namespace DustBricks.Reforge
                     Spot("MemoryGate","入口残阙",.09f,.55f,()=>Open("secret"));break;
             }
         }
-        private void OpenMain()
+        internal void OpenMain()
         {
             if(chapter==1)Open(State.done[2]?"cows":"water");
             if(chapter==2)Open(!State.done[0]?"smoke":!State.done[2]?"vase":!State.done[3]?"rubbing":!State.done[4]?"seats":!State.done[5]?"vessels":"banquet");
             if(chapter==3)Open("roadclue");if(chapter==4)Open("gods");
             if(chapter==5)Open(!State.done[0]?"identity":!State.done[1]?"timeline":"memoryrestore");
         }
+
+
         private void RenderJournal()
         {
             RectTransform list;U.Scroll(content,"证据列表",0,0,560,650,out list);int count=0;
@@ -94,11 +123,16 @@ namespace DustBricks.Reforge
         {
             string[][] hints={
                 new[]{"先对照四块固定古渠，观察三岔口会把水分到哪里。试水后沿着水迹找断口，不要只盯着出口。","水轮需要足流，先截住下方多余分支。启动后手动锁卡扣，再改上排画片和支闸，让水去右下泄水沟。","泉水由丙一向上，经乙一进入中段。先关两道分水闸，让中段向右带动水轮；锁卡扣后，让乙三改向上、下分流，接好上排旧渠与丙三向右的泄水通路，只开东闸、关西闸。排水后关东闸，单独向桑树供水可发现藏画。"},
-                new[]{"积灰会告诉你烟往哪里走。壶底两圈纹样各有一个固定对位刻记。","旧签有浅刻，先覆薄纸、用冷炭拓字。每组谜句前句辨人，后句辨菜；席位由菜肴决定。","观察长柄木具、缚绳信筒与多弦木琴的用途，再对照拓片里的意象。辨清每桌菜肴后，每个空位只放一位来客。烟道绕过6号堵塞段接上出口，壶内圈向右、外圈向左；杯盘炉归位后，置盘、举杯、奏乐。"},
+                new[]{"观察烟迹停止的位置，旋转烟道接头。壶底两圈纹样各有一个固定对位刻记。","旧签有浅刻，先覆薄纸、用冷炭拓字。每组谜句前句辨人，后句辨菜；席位由菜肴决定。","观察长柄木具、缚绳信筒与多弦木琴的用途，再对照拓片里的意象。辨清每桌菜肴后，每个空位只放一位来客。接通左下入口和右上烟囱，壶内圈向右、外圈向左；杯盘炉归位后，置盘、举杯、奏乐。"},
                 new[]{"先在路口观察，再对照手记。正确道路要与当前证据相符，声音也有可视来源。","图上山口是V形双峰，水磨是木轮声。足迹要比较右后蹄缺口；渡口必须同时满足西岸、两烽之间。","六处主路依次为右、中、左、左、右、左。第四处右侧鹿蹄是彩蛋支路，可探索后返回。"},
                 new[]{"校准北向后再看四方。圆形端点为尾，尖形端点为首，拓片也要对北。","东青龙、西白虎、南朱雀、北玄武。朝向则需要读取各廊星轨，不能只凭名字判断。","北在屏幕右侧。上白虎、右玄武、下青龙、左朱雀。龙首向右，鸟首向下，虎首向左，玄武整体首端向上，再验算星盘。"},
-                new[]{"把家书、主人席与人物衣纹放在一起看。不同画面里的同一物件会发生变化。","景和的名字与车内断燕纹对应；阿宁是双结带收信人。事件只需满足有证据的先后，允许并行。","身份依次为景和、阿宁、驿使、御者。事件可放为车行与送信在第一阶段，备宴与归来在第二阶段，开宴在第三阶段。复原时车前御者、车内主人，递信驿使、接信阿宁，主人与家人入席。"}
+                new[]{"先从空地调查车驾和三个人的位置。乘车者在车内，御者在马前，随行者在车后。","把木板拖到车轮下，再把三个人移到车后。走到车后，一起推车。","窄桥共有七处缺口。每一块木板都要落在桥面对应位置，七块全部铺好后车马才能通过。抵达宅院后，交换九块残片完成拼图。"}
             };
+            if (content.Find("地图说明") != null)
+            {
+                ShowChapterHint(hints[chapter-1][hintLevel]);
+                return;
+            }
             U.Text(content,"提示层级","提示 "+(hintLevel+1)+" / 3",65,35,1200,60,34,U.Rust,true);
             U.Text(content,"提示内容",hints[chapter-1][hintLevel],65,145,1570,300,34);
             U.Button(content,"NextHint",hintLevel<2?"再给一点提示":"回到第一层提示",65,515,600,75,()=>{hintLevel=(hintLevel+1)%3;RenderOverlay();});

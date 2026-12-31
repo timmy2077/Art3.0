@@ -24,7 +24,8 @@ namespace DustBricks.Reforge
         public static T Component<T>(GameObject go) where T:Component
         {
             var component=go.GetComponent<T>();if(component!=null)return component;
-            if((Application.isPlaying||StrictValidation)&&!Baking)throw new InvalidOperationException("预制体缺少组件："+go.name+" / "+typeof(T).Name);
+            bool recoverCloseOutline=go.name=="墨线"&&go.transform.parent!=null&&go.transform.parent.name=="CloseOverlay";
+            if((Application.isPlaying||StrictValidation)&&!Baking&&!recoverCloseOutline)throw new InvalidOperationException("预制体缺少组件："+go.name+" / "+typeof(T).Name);
             return go.AddComponent<T>();
         }
         private static bool Authoring => !StrictValidation&&(Baking||!Application.isPlaying);
@@ -41,7 +42,8 @@ namespace DustBricks.Reforge
             var coordinates=parent.GetComponent<ReforgeCoordinateSpace>();if(coordinates!=null){x*=coordinates.scale.x;y*=coordinates.scale.y;}
             string cursor=parent.GetInstanceID()+"/"+name;int index;cursors.TryGetValue(cursor,out index);cursors[cursor]=index+1;string binding=name+"#"+index;
             foreach(Transform child in parent){var node=child.GetComponent<ReforgeViewNode>();if(node!=null&&node.binding==binding){child.gameObject.SetActive(true);var rect=(RectTransform)child;if(!Authoring){if(!node.layoutBound){node.authoredPosition=rect.anchoredPosition;node.authoredSize=rect.sizeDelta;node.layoutBound=true;}rect.anchoredPosition=node.authoredPosition+new Vector2(x,-y)-node.sourcePosition;rect.sizeDelta=node.authoredSize+new Vector2(w,h)-node.sourceSize;}return rect;}}
-            if(!Authoring)throw new InvalidOperationException("预制体缺少界面节点："+parent.name+"/"+binding+"。请安装可编辑版本。");
+            bool recoverCloseOutline=parent.name=="CloseOverlay"&&name=="墨线";
+            if(!Authoring&&!recoverCloseOutline)throw new InvalidOperationException("预制体缺少界面节点："+parent.name+"/"+binding+"。请安装可编辑版本。");
             var t = new GameObject(name, typeof(RectTransform)).GetComponent<RectTransform>();
             t.SetParent(parent, false); t.anchorMin = t.anchorMax = new Vector2(0, 1); t.pivot = new Vector2(0, 1);
             t.anchoredPosition = new Vector2(x, -y); t.sizeDelta = new Vector2(w, h);
@@ -68,14 +70,14 @@ namespace DustBricks.Reforge
             t.alignment = align; t.horizontalOverflow = HorizontalWrapMode.Wrap; t.verticalOverflow = VerticalWrapMode.Truncate;
             t.lineSpacing = 1.15f; t.raycastTarget = false; t.supportRichText = true; return t;
         }
-        public static Button Button(Transform parent, string name, string caption, float x, float y, float w, float h, Action click, bool primary = false, int size = 27)
+        public static Button Button(Transform parent, string name, string caption, float x, float y, float w, float h, Action click, bool primary = false, int size = 27, bool outline = true)
         {
             Image im = Panel(parent, name, x, y, w, h, primary ? Rust : new Color(.93f, .84f, .66f)); im.raycastTarget = true;
             var b = Component<Button>(im.gameObject); b.targetGraphic = im;b.onClick.RemoveAllListeners();
             var colors = b.colors; colors.highlightedColor = new Color(1, .95f, .82f); colors.pressedColor = new Color(.78f, .66f, .47f); colors.disabledColor = new Color(.6f, .56f, .48f, .5f); b.colors = colors;
             if (click != null) b.onClick.AddListener(() => click());
             Text(im.transform, "Label", caption, 10, 0, w - 20, h, size, primary ? Light : Ink, false, TextAnchor.MiddleCenter);
-            Outline(im.transform,2,2,w-4,h-4,new Color(.28f,.17f,.08f,.35f),1.5f);
+            if(outline)Outline(im.transform,2,2,w-4,h-4,new Color(.28f,.17f,.08f,.35f),1.5f);
             return b;
         }
         public static void Line(Transform parent, Vector2 a, Vector2 b, Color? color = null, float thickness = 4, string name = "墨线")

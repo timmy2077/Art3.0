@@ -29,8 +29,8 @@ RectTransform:
   m_GameObject: {fileID: 7253661350448318016}
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
+  m_LocalScale: {x: 1.1, y: 1.1, z: 1.1}
+  m_ConstrainProportionsScale: 1
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
@@ -108,11 +108,13 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e6fb48ea92c24aa8996c09bf9ced5430, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  kitchenMotor: {fileID: 0}
   area: {fileID: 0}
   picture: {fileID: 3201826070037373737}
   companion: {fileID: 0}
   art: {fileID: 11400000, guid: 7cb7f4f9e18269f4298d292f9b80f585, type: 2}
   navigation: {fileID: 0}
+  journey: {fileID: 0}
   blocked: 0
   touch: {x: 0, y: 0}
   speed: 320

@@ -58,7 +58,8 @@ namespace DustBricks.Reforge
             // Includes the reset-all backup path, cache mutations, rewards and lifecycle flush requests.
             data.ClearAllData();data.SavePlayerName("临时旅人");data.SaveSettingsMusicVolume(.15f);bench.UnlockAll();data.UnlockBrick(ReforgeRules.EggIds[2]);
             for(int i=0;i<6;i++)game.ResolveRoadChoice(ReforgeRules.RoadAnswers[i]);
-            game.State.done[20]=true;game.Open("restore");yield return null;yield return Click(game.GetComponentsInChildren<Button>(false).First(b=>b.name=="FinishChapter").gameObject);
+            for(int i=0;i<9;i++)game.State.values[50+i]=i;
+            game.State.done[20]=true;game.Open("restore");yield return null;yield return Click(game.GetComponentsInChildren<Button>(false).First(b=>b.name=="WaterTest").gameObject);
             Require(game.State.complete&&data.IsLevelUnlocked(4),"temporary completion works");
             save.SendMessage("OnApplicationPause",true);Require(save.SaveNow(),"temporary autosave accepts progress");CheckDisk("reset, completion, unlocks, settings, pause and explicit save");
             bench.Jump("Level1");yield return Settle();Require(ReforgeTestBench.NoSaveEnabled&&bench.noSave.isOn,"mode persists across jump");

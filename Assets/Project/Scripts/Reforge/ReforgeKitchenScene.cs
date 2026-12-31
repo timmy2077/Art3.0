@@ -16,6 +16,7 @@ namespace DustBricks.Reforge
             public Collider2D proximityCollider;
             public float interactionRadius=2.15f;
             public TextMesh label;
+            [NonSerialized] public UnityEngine.UI.Button marker;
         }
         public Transform worldRoot;
         public Camera sceneCamera;
@@ -66,6 +67,11 @@ namespace DustBricks.Reforge
             spot.approach=Node(worldRoot,title+"_站立点",InvestigationLayer).transform;
             spot.approach.localPosition=new Vector3(approach.x,-approach.y)/100;
             spot.label=Node(root.transform,"名称",InvestigationLayer).AddComponent<TextMesh>();
+            // Put the captions on clear floor space beside the objects.
+            var labelPoint = approach;
+            if (overlay == "dialogue") labelPoint.x -= 125;
+            if (overlay == "rubbing") labelPoint.x -= 65;
+            spot.label.transform.localPosition = new Vector3(labelPoint.x - target.x, target.y - labelPoint.y) / 100;
             spot.label.text=title;spot.label.font=font;spot.label.fontSize=24;spot.label.characterSize=.1f;
             spot.label.anchor=TextAnchor.MiddleCenter;spot.label.color=ReforgeUI.Ink;
             var renderer=spot.label.GetComponent<MeshRenderer>();renderer.sortingOrder=2000;
@@ -219,7 +225,15 @@ namespace DustBricks.Reforge
         }
         public void Bind(ReforgeGame owner)
         {
-            game=owner;BuildLayout(owner.art);worldRoot.gameObject.SetActive(true);ConfigureChefAnimations();ConfigureObjectInteractions();
+            game=owner;BuildLayout(owner.art);
+            foreach (var spot in investigations)
+            {
+                if (spot.label == null || owner.DesignRoot == null) continue;
+                spot.label.gameObject.SetActive(false);
+                if (spot.marker == null)
+                    spot.marker = owner.CreateInvestigationLabel(owner.DesignRoot, spot.title, () => ApproachOrOpen(spot));
+            }
+            worldRoot.gameObject.SetActive(true);ConfigureChefAnimations();ConfigureObjectInteractions();
             physicsScene=worldRoot.gameObject.scene.GetPhysicsScene2D();
             feetMaterial=new PhysicsMaterial2D("第二关_无摩擦脚底"){friction=0,bounciness=0};motor.feet.sharedMaterial=feetMaterial;
             solidFilter=new ContactFilter2D();solidFilter.SetLayerMask(1<<ObstacleLayer);solidFilter.useTriggers=false;
@@ -248,7 +262,22 @@ namespace DustBricks.Reforge
         }
         public void RefreshNearbyLabels()
         {
-            foreach(var spot in investigations)spot.label.gameObject.SetActive(InvestigationDistance(spot)<3.2f);
+            bool visible = !game.HasOpenOverlay && !ReforgeTestBench.IsOpen;
+            foreach (var spot in investigations)
+            {
+                if (spot.marker == null)
+                {
+                    if (spot.label != null) spot.label.gameObject.SetActive(visible);
+                    continue;
+                }
+                spot.marker.gameObject.SetActive(visible);
+                if (!visible) continue;
+                var viewport = sceneCamera.WorldToViewportPoint(spot.label.transform.position);
+                var local = Rect.NormalizedToPoint(game.DesignRoot.rect, viewport);
+                var rect = (RectTransform)spot.marker.transform;
+                rect.localPosition = local - rect.rect.center;
+                spot.marker.GetComponentInChildren<UnityEngine.UI.Text>().text = spot.label.text;
+            }
         }
         private void LateUpdate()
         {

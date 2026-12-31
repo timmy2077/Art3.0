@@ -3,6 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Reflection;
 using DustBricks.Reforge;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -22,6 +23,45 @@ public static class ReforgeStoneHudVerification
         Directory.CreateDirectory(Output);foreach(string f in new[]{"PASS.txt","FAILED.txt","ERRORS.txt"})if(File.Exists(Output+"/"+f))File.Delete(Output+"/"+f);
         SessionState.SetBool(Key,true);SessionState.SetBool(Key+".stop",false);SessionState.SetString(Key+".start",DateTime.UtcNow.ToString("o"));
         EditorSceneManager.OpenScene("Assets/Project/Scenes/Reforged/Level1.unity",OpenSceneMode.Single);EditorApplication.EnterPlaymode();
+    }
+    public static void VerifyCompactPrefab()
+    {
+        Directory.CreateDirectory(Output);
+        var root=PrefabUtility.LoadPrefabContents("Assets/Project/Prefabs/Reforged/Level1.prefab");
+        bool oldTest=ReforgeGame.TestMode,oldStrict=ReforgeUI.StrictValidation,oldBaking=ReforgeUI.Baking;
+        try{
+            ReforgeGame.TestMode=true;ReforgeUI.Baking=false;ReforgeUI.StrictValidation=true;ReforgeUI.Begin();
+            var game=root.GetComponent<ReforgeGame>();
+            ReforgeUI.Font=game.art.bodyFont;ReforgeUI.TitleFont=game.art.titleFont;ReforgeUI.Surface=game.art.parchment;
+            game.LoadState();
+            typeof(ReforgeGame).GetMethod("BuildShell",BindingFlags.Instance|BindingFlags.NonPublic).Invoke(game,null);
+            typeof(ReforgeGame).GetMethod("BuildChapter",BindingFlags.Instance|BindingFlags.NonPublic).Invoke(game,null);
+            Require(game.Walker!=null&&game.navigation!=null,"First chapter initialized with strict prefab binding");
+            var hud=root.GetComponentInChildren<ReforgeExplorationHUD>(true);
+            Require(hud.compactTopBar&&hud.journal==null&&hud.evidenceMap==null&&hud.collection==null&&hud.drawer==null&&hud.tools==null,"Removed HUD entries and drawer");
+            var buttons=new[]{hud.map,hud.hints,hud.restoration,hud.menu};
+            string[] labels={"地图","提示","拼图修复","设置"},screens={"map","hint","restore","settings"};
+            for(int i=0;i<buttons.Length;i++){
+                var rect=(RectTransform)buttons[i].transform;
+                Require(rect.parent==hud.transform&&rect.anchorMin==Vector2.one&&rect.anchorMax==Vector2.one,"Top-right anchored button "+labels[i]);
+                Require(buttons[i].GetComponentInChildren<Text>(true).text==labels[i],"Correct button label "+labels[i]);
+                if(i>0)Require(rect.anchoredPosition.x>((RectTransform)buttons[i-1].transform).anchoredPosition.x&&Mathf.Abs(rect.anchoredPosition.y-((RectTransform)buttons[0].transform).anchoredPosition.y)<.01f,"Horizontal HUD row");
+            }
+            Require(hud.menu.transform.Find("手绘图标_设置")!=null&&hud.menu.transform.Find("手绘图标_菜单")==null,"New gear icon");
+            typeof(ReforgeExplorationHUD).GetMethod("Start",BindingFlags.Instance|BindingFlags.NonPublic).Invoke(hud,null);
+            typeof(ReforgeExplorationHUD).GetMethod("LateUpdate",BindingFlags.Instance|BindingFlags.NonPublic).Invoke(hud,null);
+            var stone=hud.GetComponent<ReforgeStoneHudView>();
+            if(stone!=null)typeof(ReforgeStoneHudView).GetMethod("LateUpdate",BindingFlags.Instance|BindingFlags.NonPublic).Invoke(stone,null);
+            Capture(game,"compact-top-right.png",1920,1080);
+            for(int i=0;i<buttons.Length;i++){
+                buttons[i].onClick.Invoke();
+                Require(game.HasOpenOverlay&&game.DesignRoot.Find("界面_"+screens[i]+"_0").gameObject.activeSelf,"HUD opens "+screens[i]);
+                game.Close();
+            }
+            File.WriteAllText(Output+"/CompactTopBar-PASS.txt","Strict Level1 initialization and all four HUD button bindings passed. Removed entries absent. "+DateTime.UtcNow.ToString("o"));
+        }catch(Exception error){
+            File.WriteAllText(Output+"/CompactTopBar-FAILED.txt",error.ToString());throw;
+        }finally{ReforgeUI.StrictValidation=oldStrict;ReforgeUI.Baking=oldBaking;ReforgeGame.TestMode=oldTest;ReforgeUI.Begin();PrefabUtility.UnloadPrefabContents(root);}
     }
     private static void Log(string m,string s,LogType t){if(SessionState.GetBool(Key,false)&&(t==LogType.Error||t==LogType.Exception||t==LogType.Assert))File.AppendAllText(Output+"/ERRORS.txt",m+"\n"+s+"\n");}
     private static void Update()
@@ -53,19 +93,13 @@ public static class ReforgeStoneHudVerification
         for(int chapter=2;chapter<=5;chapter++)Require(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Project/Prefabs/Reforged/Level"+chapter+".prefab").GetComponentInChildren<ReforgeStoneHudView>(true)==null,"Only first chapter upgraded "+chapter);
         var warm=Wait(4.8f);while(warm.MoveNext())yield return null;
         Require(view.keyboardHint.activeInHierarchy&&!view.touchPad.activeInHierarchy,"Desktop hints and no touch overlay");
-        foreach(var b in new[]{hud.journal,hud.map,hud.menu,hud.tools})Require(b.GetComponent<Image>().sprite.name=="stone-button","Generated stone sprite bound to "+b.name);
+        foreach(var b in new[]{hud.map,hud.hints,hud.restoration,hud.menu})Require(b.GetComponent<Image>().sprite.name=="stone-button","Generated stone sprite bound to "+b.name);
         Capture(game,"desktop-exploration.png",1920,1080);Capture(game,"desktop-wide.png",2340,1080);
-        foreach(var b in new[]{hud.journal,hud.map,hud.menu}){
-            Click(b);var w=Wait(.25f);while(w.MoveNext())yield return null;Require(game.HasOpenOverlay&&!view.titleFrame.activeInHierarchy&&!hud.tools.gameObject.activeInHierarchy,"Fullscreen panel suspends exploration HUD "+b.name);game.Close();w=Wait(.2f);while(w.MoveNext())yield return null;
+        foreach(var b in new[]{hud.map,hud.hints,hud.restoration,hud.menu}){
+            Click(b);var w=Wait(.25f);while(w.MoveNext())yield return null;Require(game.HasOpenOverlay&&!view.titleFrame.activeInHierarchy&&!hud.map.gameObject.activeInHierarchy,"Fullscreen panel suspends exploration HUD "+b.name);game.Close();w=Wait(.2f);while(w.MoveNext())yield return null;
         }
-        Click(hud.tools);var opened=Wait(.35f);while(opened.MoveNext())yield return null;
-        Require(hud.drawer.activeInHierarchy&&view.inventoryMark.activeInHierarchy,"Satchel and selected mark open together");Capture(game,"satchel-open.png",1920,1080);
-        Click(hud.drawerClose);var closed=Wait(.2f);while(closed.MoveNext())yield return null;Require(!hud.drawer.activeSelf&&!view.inventoryMark.activeSelf,"Satchel closes cleanly");
-        foreach(var b in new[]{hud.evidenceMap,hud.hints,hud.restoration,hud.collection}){
-            Click(hud.tools);var w=Wait(.25f);while(w.MoveNext())yield return null;Click(b);w=Wait(.25f);while(w.MoveNext())yield return null;
-            Require(game.HasOpenOverlay&&!hud.drawer.activeSelf,"Satchel entry opens existing screen "+b.name);game.Close();w=Wait(.2f);while(w.MoveNext())yield return null;
-        }
-        report.Add("PASS generated stone materials have transparent cutouts; all four desktop controls and four satchel entries raycast and open original screens; overlays hide HUD; other chapters retain their HUD");
+        Require(hud.compactTopBar&&hud.drawer==null&&hud.tools==null&&hud.journal==null&&hud.collection==null&&hud.evidenceMap==null,"Removed drawer and redundant controls");
+        report.Add("PASS four direct desktop controls raycast and open map, hints, restoration and settings; overlays hide HUD; other chapters retain their HUD");
         game.Toast("水轮的卡扣尚未锁住，先到轮轴旁仔细查看。");var feedback=Wait(.3f);while(feedback.MoveNext())yield return null;
         Require(view.noticeVisibility.alpha>.9f&&view.noticeText.text==view.sourceNotice.text&&!view.sourceNotice.gameObject.activeSelf&&!view.noticeVisibility.blocksRaycasts,"Feedback has one legible non-blocking stone plaque");
         view.previewTouchControls=true;var mobile=Wait(.3f);while(mobile.MoveNext())yield return null;

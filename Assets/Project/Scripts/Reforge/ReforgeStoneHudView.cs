@@ -26,7 +26,7 @@ namespace DustBricks.Reforge
             if(titleFrame!=null)titleFrame.SetActive(exploring);
             if(phaseFrame!=null)phaseFrame.SetActive(exploring);
             if(keyboardHint!=null)keyboardHint.SetActive(exploring&&!TouchMode);
-            if(inventoryMark!=null)inventoryMark.SetActive(exploring&&hud.drawer.activeSelf);
+            if(inventoryMark!=null)inventoryMark.SetActive(exploring&&hud.drawer!=null&&hud.drawer.activeSelf);
             if(phaseText!=null&&game.State!=null)
             {
                 var state=game.State;

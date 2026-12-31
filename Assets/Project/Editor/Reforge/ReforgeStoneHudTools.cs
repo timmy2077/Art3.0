@@ -50,6 +50,19 @@ public static class ReforgeStoneHudTools
             Stroke(root,"简牍外沿",2.6f,12,9,51,10,52,53,11,53,12,9);Stroke(root,"简绳上",2.6f,8,18,55,19);Stroke(root,"简绳下",2.6f,9,45,55,44);Stroke(root,"简一",2,21,10,21,53);Stroke(root,"简二",2,33,10,33,52);Stroke(root,"简三",2,44,10,44,53);Stroke(root,"墨记",2.7f,26,25,29,26,26,32,29,36);
         }else if(kind=="菜单"){
             Stroke(root,"上墨线",3.2f,12,17,29,16,50,18);Stroke(root,"中墨线",3.2f,12,32,34,31,51,32);Stroke(root,"下墨线",3.2f,12,47,30,46,49,47);Stroke(root,"刻点",3,6,17,7,18);Stroke(root,"刻点二",3,6,32,7,33);Stroke(root,"刻点三",3,6,47,7,48);
+        }else if(kind=="设置"){
+            var outline=new System.Collections.Generic.List<float>();
+            for(int i=0;i<=32;i++){
+                float angle=i*Mathf.PI/16f;
+                float radius=i%4==1||i%4==2?26f:20f;
+                outline.Add(32+Mathf.Cos(angle)*radius);outline.Add(32+Mathf.Sin(angle)*radius);
+            }
+            Stroke(root,"齿轮外沿",2.7f,outline.ToArray());
+            var inner=new System.Collections.Generic.List<float>();
+            for(int i=0;i<=24;i++){
+                float angle=i*Mathf.PI/12f;inner.Add(32+Mathf.Cos(angle)*9);inner.Add(32+Mathf.Sin(angle)*9);
+            }
+            Stroke(root,"齿轮中心",2.7f,inner.ToArray());
         }else if(kind=="行囊"){
             Stroke(root,"囊身",2.8f,17,22,12,44,15,52,25,56,43,55,51,49,52,39,47,22,17,22);Stroke(root,"囊口",3,16,19,31,22,49,19);Stroke(root,"提绳",2.5f,21,17,22,9,29,6,37,8,42,17);Stroke(root,"绳结",2.3f,31,21,26,29,32,26,38,31,34,21);
         }else if(kind=="线索"){
@@ -80,6 +93,44 @@ public static class ReforgeStoneHudTools
         var ti=(TextureImporter)AssetImporter.GetAtPath(path);ti.textureType=TextureImporterType.Sprite;ti.spriteImportMode=SpriteImportMode.Single;ti.alphaIsTransparency=true;ti.mipmapEnabled=false;ti.wrapMode=TextureWrapMode.Clamp;ti.filterMode=FilterMode.Bilinear;ti.npotScale=TextureImporterNPOTScale.None;ti.maxTextureSize=1024;ti.textureCompression=TextureImporterCompression.Uncompressed;ti.spriteBorder=border;ti.spritePixelsPerUnit=100;ti.SaveAndReimport();
     }
     private static void Backup(string path){string dest="Artifacts/Reforge/BeforeStoneFarmHUD/"+path;if(File.Exists(dest))return;Directory.CreateDirectory(Path.GetDirectoryName(dest));File.Copy(path,dest);}
+    [MenuItem("尘封砖语/第一关/精简右上角探索入口")]
+    public static void ApplyCompactTopBar()
+    {
+        if(EditorApplication.isPlayingOrWillChangePlaymode)throw new InvalidOperationException("请先退出运行模式。");
+        var catalog=AssetDatabase.LoadAssetAtPath<ReforgeArtCatalog>("Assets/Project/Resources/Reforge/Catalog.asset");
+        body=catalog.bodyFont;title=catalog.titleFont;
+        buttonSprite=AssetDatabase.LoadAssetAtPath<Sprite>(Art+"stone-button.png");
+        Backup(HudPath);
+        var root=PrefabUtility.LoadPrefabContents(HudPath);
+        try{
+            CompactTopBar(root.GetComponent<ReforgeExplorationHUD>());
+            if(PrefabUtility.SaveAsPrefabAsset(root,HudPath)==null)throw new InvalidOperationException("探索界面预制体保存失败");
+        }finally{PrefabUtility.UnloadPrefabContents(root);}
+        AssetDatabase.SaveAssets();
+        Directory.CreateDirectory(Output);
+        File.WriteAllText(Output+"/CompactTopBar-APPLIED.txt",DateTime.UtcNow.ToString("o"));
+    }
+    private static void CompactTopBar(ReforgeExplorationHUD hud)
+    {
+        hud.hints.transform.SetParent(hud.transform,false);
+        hud.restoration.transform.SetParent(hud.transform,false);
+        if(hud.journal!=null)UnityEngine.Object.DestroyImmediate(hud.journal.gameObject);
+        if(hud.tools!=null)UnityEngine.Object.DestroyImmediate(hud.tools.gameObject);
+        if(hud.drawer!=null)UnityEngine.Object.DestroyImmediate(hud.drawer.gameObject);
+        hud.journal=null;hud.tools=null;hud.drawer=null;hud.drawerClose=null;hud.collection=null;hud.evidenceMap=null;
+        var stone=hud.GetComponent<ReforgeStoneHudView>();if(stone!=null)stone.inventoryMark=null;
+        var oldMenu=hud.menu.transform.Find("手绘图标_菜单");if(oldMenu!=null)UnityEngine.Object.DestroyImmediate(oldMenu.gameObject);
+        hud.menu.gameObject.name="设置入口";
+        IconButton(hud.map,"地图","地图",1426,24);
+        IconButton(hud.hints,"提示","提示",1538,24);
+        IconButton(hud.restoration,"拼图修复","拼图",1650,24);
+        IconButton(hud.menu,"设置","设置",1762,24);
+        foreach(var button in new[]{hud.map,hud.hints,hud.restoration,hud.menu}){
+            Pin((RectTransform)button.transform,1,1);
+            button.gameObject.SetActive(true);
+        }
+        hud.compactTopBar=true;
+    }
     [MenuItem("尘封砖语/第一关/升级石砖探索主界面（不打包）")]
     public static void Apply()
     {
@@ -95,15 +146,7 @@ public static class ReforgeStoneHudTools
             Label(titlePanel.transform,"章节小签","尘封砖语   /   第一砖",27,13,300,25,17,false,Red);
             hud.location.transform.SetParent(titlePanel.transform,false);Place(hud.location.rectTransform,27,43,348,46);hud.location.font=title;hud.location.fontSize=29;hud.location.color=Ink;hud.location.text="被打乱的春耕图";hud.location.raycastTarget=false;
             var phase=Panel(root.transform,"田间进度石签",statusSprite,32,142,385,52);stone.phaseFrame=phase.gameObject;stone.phaseText=Label(phase.transform,"当前探索阶段","循水复耕 · 察看水轮与田渠",20,6,345,38,19);
-            IconButton(hud.journal,"手记","手记",1538,24);IconButton(hud.map,"地图","地图",1650,24);IconButton(hud.menu,"菜单","菜单",1762,24);
-            IconButton(hud.tools,"行囊","行囊",1762,930,112,116);
-            var mark=Rect(hud.tools.transform,"朱砂选中痕",34,102,44,5);var marker=Ensure<ReforgeInkPath>(mark.gameObject);marker.points=new[]{Vector2.zero,new Vector2(18,-1),new Vector2(43,0)};marker.width=3;marker.color=Red;marker.raycastTarget=false;stone.inventoryMark=mark.gameObject;mark.gameObject.SetActive(false);
-            Place((RectTransform)hud.drawer.transform,1440,382,434,532);Surface(hud.drawer.GetComponent<Image>(),panelSprite,true);
-            Label(hud.drawer.transform,"行囊标题","行囊",35,30,250,54,32,true);Label(hud.drawer.transform,"行囊题注","沿途所见，皆留痕迹",35,82,340,32,18);
-            Place((RectTransform)hud.drawerClose.transform,351,33,45,45);Surface(hud.drawerClose.GetComponent<Image>(),buttonSprite,true);Colors(hud.drawerClose);var closeText=hud.drawerClose.GetComponentInChildren<Text>(true);Place(closeText.rectTransform,0,0,45,45);closeText.text="×";closeText.font=body;closeText.fontSize=30;closeText.color=Ink;closeText.alignment=TextAnchor.MiddleCenter;
-            IconButton(hud.evidenceMap,"线索","线索",40,146,158,140);IconButton(hud.hints,"提示","提示",235,146,158,140);IconButton(hud.restoration,"拼图修复","拼图",40,314,158,140);IconButton(hud.collection,"画像砖录","图录",235,314,158,140);
-            foreach(var b in new[]{hud.evidenceMap,hud.hints,hud.restoration,hud.collection}){var icon=b.transform.Cast<Transform>().First(t=>t.name.StartsWith("手绘图标_"));((RectTransform)icon).anchoredPosition=new Vector2(49,-18);icon.localScale=Vector3.one*.94f;}
-            hud.drawer.SetActive(false);
+            CompactTopBar(hud);
             var note=Panel(root.transform,"田间消息石签",statusSprite,510,932,900,100);note.transform.SetAsLastSibling();stone.noticeVisibility=Ensure<CanvasGroup>(note.gameObject);stone.noticeVisibility.alpha=0;stone.noticeVisibility.blocksRaycasts=false;
             Label(note.transform,"消息朱印","记",22,30,46,38,26,true,Red,TextAnchor.MiddleCenter);stone.noticeText=Label(note.transform,"消息正文","",82,16,790,70,22);
             var help=Panel(root.transform,"键盘操作石签",statusSprite,30,988,354,52);stone.keyboardHint=help.gameObject;Label(help.transform,"键盘操作说明","WASD 移动    E 调查    Esc 返回",20,9,320,32,17);
@@ -120,8 +163,7 @@ public static class ReforgeStoneHudTools
                 if(i==3){Stroke(icon,"箭杆",3.5f,16,32,48,32,35,19);Stroke(icon,"箭翼",3.5f,48,32,35,45);}
             }
             pad.gameObject.SetActive(false);
-            Pin((RectTransform)hud.journal.transform,1,1);Pin((RectTransform)hud.map.transform,1,1);Pin((RectTransform)hud.menu.transform,1,1);
-            Pin((RectTransform)hud.tools.transform,1,0);Pin((RectTransform)hud.drawer.transform,1,0);Pin((RectTransform)hud.interact.transform,1,0);Pin(note.rectTransform,.5f,0);Pin(help.rectTransform,0,0);Pin(pad,0,0);
+            Pin((RectTransform)hud.interact.transform,1,0);Pin(note.rectTransform,.5f,0);Pin(help.rectTransform,0,0);Pin(pad,0,0);
             PrefabUtility.SaveAsPrefabAsset(root,HudPath);
         }
         finally{PrefabUtility.UnloadPrefabContents(root);}

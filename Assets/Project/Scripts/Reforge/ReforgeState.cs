@@ -33,12 +33,13 @@ namespace DustBricks.Reforge
         public static readonly int[] KitchenSeats = { 0, 2, 1 }; // left bread / middle fish / right braised pork
         public const int SmokeBoardStart = 16;
         public const int SmokeBoardCount = 15;
-        public const int SmokeBlockedCell = 7;
-        // Screenshot layout: smoke enters from the lower-left, crosses the bottom row,
-        // turns into the right column, then exits through the upper chimney.
-        public static readonly int[] SmokeSolution = { 2, 2, 2, 2, 1, 0, 0, 0, 0, 0, 1, 1, 1, 1, 0 };
-        public static readonly int[] SmokeScreenshotLayout = { 3, 3, 2, 1, 0, 3, 2, 1, 0, 0, 1, 1, 1, 1, 0 };
-        public static readonly string[] Titles = { "被打乱的春耕图", "一场未开的宴席", "驿路寻踪", "四方星室", "一场未完的家宴" };
+        public const int SmokeBlockedCell = 6;
+        public const int SmokeBlockRevealed = 21;
+        public const string SmokeBlockedMessage = "有一处管道堵塞，请换其他管道。";
+        // Example route from the lower-left inlet to the upper-right chimney.
+        public static readonly int[] SmokeSolution = { 1, 1, 2, 1, 3, 0, 2, 0, 3, 0, 3, 1, 1, 1, 0 };
+        public static readonly int[] SmokeScreenshotLayout = { 3, 3, 2, 1, 0, 0, 2, 1, 0, 0, 1, 1, 1, 1, 0 };
+        public static readonly string[] Titles = { "被打乱的春耕图", "一场未开的宴席", "驿路寻踪", "四方星室", "墓主出游图" };
         public static readonly string[] BrickIds = { "gengzhong", "paochu", "yishi", "sishen", "muzhu" };
         public static readonly string[] EggIds = { "farming_secret_caisang", "paochu_secret_baixi", "yishi_secret_shoulie", "sishen_secret_yuren", "muzhu_secret_fengque" };
         public static readonly string[] EggTitles = { "采桑图", "七盘舞杂技图", "狩猎图", "羽人神兽图", "凤阙图" };
@@ -79,7 +80,9 @@ namespace DustBricks.Reforge
         {
             if (s == null || s.version != 1 || s.chapter < 1 || s.chapter > 5 || s.node < 0 || s.node > 6 ||
                 s.values == null || s.values.Length != 80 || s.seen == null || s.seen.Length != 96 || s.done == null || s.done.Length != 24) return false;
-            for (int i = 0; i < 80; i++) if (s.values[i] < -1 || s.values[i] > 100) return false;
+            for (int i = 0; i < 80; i++) {
+                if (s.values[i] < -1 || s.values[i] > 100) return false;
+            }
             if (s.chapter <= 2) for (int i = 0; i < 3; i++) if (s.values[i] < 0 || s.values[i] > 3) return false;
             if (s.chapter == 2) for (int i = 0; i < SmokeBoardCount; i++) if (s.values[SmokeBoardStart+i] < 0 || s.values[SmokeBoardStart+i] > 3) return false;
             if(s.chapter==1&&s.values[ReforgeWaterNetwork.Schema]==ReforgeWaterNetwork.Revision){for(int i=0;i<ReforgeWaterNetwork.Count;i++)if(s.values[ReforgeWaterNetwork.Start+i]<0||s.values[ReforgeWaterNetwork.Start+i]>3)return false;for(int i=0;i<2;i++)if(s.values[ReforgeWaterNetwork.GateStart+i]<0||s.values[ReforgeWaterNetwork.GateStart+i]>1)return false;}
@@ -101,9 +104,7 @@ namespace DustBricks.Reforge
 
         public static bool SmokeSolved(int[] values)
         {
-            if(values==null||values.Length<SmokeBoardStart+SmokeBoardCount)return false;
-            for(int i=0;i<SmokeBoardCount;i++)if(values[SmokeBoardStart+i]!=SmokeSolution[i])return false;
-            return values[SmokeBoardStart+SmokeBlockedCell]==SmokeSolution[SmokeBlockedCell];
+            return SmokeTrace.TryBuild(values,out _);
         }
 
         public static bool PositionsReady(ReforgeState s)
@@ -155,7 +156,12 @@ namespace DustBricks.Reforge
                 return Ok(s.done[20]?"九块残片全部接续，画像砖复原。":"已交换两块残片。");
             }
             if (action == "inspect" && value >= 0 && value < s.seen.Length) { s.seen[value] = true; return Ok("已记入手记，可随时对照。"); }
-            if (action == "finish") { if (!MainReady(s)||!s.done[20]) return No("请先完成任务并复原九宫格砖画。", false); s.complete = true; return Ok("画面恢复，主砖已收录。"); }
+            if (action == "finish")
+            {
+                if (!MainReady(s) || !s.done[20]) return No("请先完成任务并复原九宫格砖画。", false);
+                s.complete = true;
+                return Ok("画面恢复，主砖已收录。");
+            }
             if (s.chapter == 1) return Farm(s, action, value);
             if (s.chapter == 2) return Kitchen(s, action, value);
             if (s.chapter == 3) return Road(s, action, value);
@@ -186,11 +192,13 @@ namespace DustBricks.Reforge
         private static ReforgeResult Kitchen(ReforgeState s, string a, int v)
         {
             if (a == "smoke.rotate" && v >= 0 && v < SmokeBoardCount) {
-                if(v==SmokeBlockedCell)return No("这段烟道被积灰堵死，转动也没有用。烟必须绕到旁边的管道。",false);
-                int index=SmokeBoardStart+v;s.values[index]=(s.values[index]+1)%4;return Ok("烟道转动。先别急着点火，检查烟路有没有经过堵塞段。");
+                if(v==SmokeBlockedCell&&s.done[SmokeBlockRevealed])return No(SmokeBlockedMessage,false);
+                int index=SmokeBoardStart+v;s.values[index]=(s.values[index]+1)%4;return Ok("烟道已转动，接通入口和烟囱后试火。");
             }
             if (a == "stove.fire") {
-                if (!SmokeSolved(s.values)) return No("烟路没有绕开堵塞段，或仍有一处接头方向不对。试火后沿烟迹找断口。");
+                bool firstTrial=!s.done[SmokeBlockRevealed];
+                s.done[SmokeBlockRevealed]=true;
+                if (!SmokeTrace.TryBuild(s.values,out _,out bool blocked)) return No(firstTrial||blocked?SmokeBlockedMessage:"烟还没有到达烟囱。沿烟迹检查没有接通的管口。");
                 s.done[0] = s.done[1] = true; return Ok("烟顺利排出，炉火燃起。你取得一块可用的炭。");
             }
             if (a == "vase.inner" || a == "vase.outer") { int i = a == "vase.inner" ? 3 : 4; s.values[i] = (s.values[i] + 1) % 4; return Ok("壶底纹样转动，留意两圈接缝和壶身的定位刻记。"); }

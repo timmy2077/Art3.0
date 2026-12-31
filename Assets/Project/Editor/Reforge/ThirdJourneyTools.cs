@@ -37,6 +37,19 @@ public static class ThirdJourneyTools
         var c = b.colors; c.highlightedColor = new Color(1,.95f,.84f); c.pressedColor = new Color(.86f,.70f,.46f); b.colors = c;
         Text(r, "文字", value, 4, 0, w-8, h, 25); return b;
     }
+    private static Button RoadLabel(Transform parent, string caption)
+    {
+        var shared = AssetDatabase.LoadAssetAtPath<ReforgeSharedUI>("Assets/Project/Resources/Reforge/SharedUI.asset");
+        var instance = (GameObject)PrefabUtility.InstantiatePrefab(shared.investigationLabel, parent);
+        var rect = (RectTransform)instance.transform;
+        rect.anchoredPosition = ((RectTransform)parent).rect.center - rect.rect.center;
+        var text = instance.GetComponentInChildren<Text>(true);
+        text.text = caption;
+        PrefabUtility.RecordPrefabInstancePropertyModifications(rect);
+        PrefabUtility.RecordPrefabInstancePropertyModifications(text);
+        return instance.GetComponent<Button>();
+    }
+
     private static ReforgeWalkRegion Region(Transform parent, string name, Vector2[] points)
     {
         var r = Rect(parent, name, 0,0,1920,1080).gameObject.AddComponent<ReforgeWalkRegion>(); r.polygon = points; return r;
@@ -115,6 +128,7 @@ public static class ThirdJourneyTools
                 Check(hud.journal&&hud.map&&hud.menu&&hud.tools&&hud.observe&&hud.interact&&hud.drawer&&hud.drawerClose&&hud.hints&&hud.collection&&hud.restoration&&hud.evidenceMap,"HUD controls chapter "+chapter);
                 Check(!hud.drawer.activeSelf&&hud.suppressed.All(g=>g!=null&&!g.activeSelf),"legacy clutter hidden chapter "+chapter);
                 if(chapter!=3)continue;
+                var shared = AssetDatabase.LoadAssetAtPath<ReforgeSharedUI>("Assets/Project/Resources/Reforge/SharedUI.asset");
                 var journey=game.roadJourney;Check(journey.stages.Length==7&&journey.transitionCurtain!=null,"seven stages and fade");
                 for(int i=0;i<7;i++)
                 {
@@ -125,6 +139,7 @@ public static class ThirdJourneyTools
                     for(int b=0;b<stage.exits.Length;b++)
                     {
                         var exit=stage.routeLabels[b];Check(exit.journey==journey&&exit.branch==b,"bound exit "+i+"/"+b);
+                        Check(PrefabUtility.GetCorrespondingObjectFromOriginalSource(exit.button.gameObject) == shared.investigationLabel, "shared road label "+i+"/"+b);
                         Check(exit.visibility.alpha==0&&!exit.visibility.blocksRaycasts,"hidden exit "+i+"/"+b);
                         Check(stage.NearestExit(stage.exits[b])==exit&&stage.NearestRoute(exit.labelPoint)==exit,"proximity "+i+"/"+b);
                         var path=game.navigation.FindPath(stage.entry,stage.exits[b]);Check(path.Count>0,"reachable exit "+i+"/"+b);
@@ -159,8 +174,8 @@ public static class ThirdJourneyTools
                 Corridor(geometry,paths[branch],node==4?(branch==2?60:72):105);
                 if(node>=6)continue;Vector2 end=paths[branch][paths[branch].Length-1];stage.exits[branch]=new Vector2(end.x,-end.y);
                 Vector2 label=paths[branch].Length>2?paths[branch][2]:(paths[branch].Length>1?paths[branch][1]:end);string caption=new[]{"左路","中路","右路"}[branch];
-                var exit=Button(root.transform,"靠近显示路名_"+branch,caption,label.x-62,label.y-26,124,52);
-                var route=exit.gameObject.AddComponent<ReforgeRoadExit>();route.branch=branch;route.opensSecret=node==3&&branch==2;route.approachPoint=stage.exits[branch];route.labelPoint=new Vector2(label.x,-label.y);route.revealRadius=220;route.crossingRadius=58;route.button=exit;
+                var exit=Rect(root.transform,"靠近显示路名_"+branch,label.x-62,label.y-26,124,52);
+                var route=exit.gameObject.AddComponent<ReforgeRoadExit>();route.branch=branch;route.opensSecret=node==3&&branch==2;route.approachPoint=stage.exits[branch];route.labelPoint=new Vector2(label.x,-label.y);route.revealRadius=220;route.crossingRadius=58;route.button=RoadLabel(exit,caption);
                 route.visibility=exit.gameObject.AddComponent<CanvasGroup>();route.visibility.alpha=0;route.visibility.blocksRaycasts=false;route.visibility.interactable=false;
                 route.centreLine=paths[branch].Select(p=>new Vector2(p.x,-p.y)).ToArray();
                 stage.routeLabels[branch]=route;

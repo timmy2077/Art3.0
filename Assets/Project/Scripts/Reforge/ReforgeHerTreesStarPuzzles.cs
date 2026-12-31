@@ -32,6 +32,7 @@ namespace DustBricks.Reforge
                 (animal == 0 && child.name.Length == 1 && child.name[0] >= '1' && child.name[0] <= '9') ||
                 ((animal == 1 || animal == 3) && (child.name == "1" || child.name == "2")) ||
                 (animal == 3 && child.name == "甲"));
+            BindGalleryDragTargets(animal, panel);
 
             var back = overlay.Find("CloseOverlay").GetComponent<Button>();
             back.onClick.RemoveAllListeners();
@@ -76,6 +77,22 @@ namespace DustBricks.Reforge
                 nodes[i] = (key.anchorMin + key.anchorMax) * .5f;
                 var hit = key.GetComponent<Image>();
                 hit.color = Color.clear;
+                var glow = key.Find("LetterGlow") as RectTransform;
+                if (glow == null)
+                {
+                    glow = new GameObject("LetterGlow", typeof(RectTransform), typeof(RawImage))
+                        .GetComponent<RectTransform>();
+                    glow.SetParent(key, false);
+                    glow.anchorMin = Vector2.zero;
+                    glow.anchorMax = Vector2.one;
+                    glow.offsetMin = glow.offsetMax = Vector2.zero;
+                    glow.SetAsFirstSibling();
+                    var glowImage = glow.GetComponent<RawImage>();
+                    glowImage.texture = Resources.Load<Texture2D>("Reforge/Art/HerTreesGenerated/Letters/letter-glow");
+                    if (glowImage.texture == null) glowImage.texture = CreateGalleryGlowTexture();
+                    glowImage.raycastTarget = false;
+                }
+                glow.gameObject.SetActive(ContainsGalleryTrace(index));
                 var button = key.GetComponent<Button>();
                 button.targetGraphic = hit;
                 button.transition = Selectable.Transition.None;
@@ -83,11 +100,19 @@ namespace DustBricks.Reforge
                 button.onClick.AddListener(() =>
                 {
                     if (showingError) return;
+                    if (ContainsGalleryTrace(index))
+                    {
+                        trace.Remove(index);
+                        verified = false;
+                        if (arrow != null) arrow.gameObject.SetActive(false);
+                        RenderOverlay();
+                        return;
+                    }
                     if (verified) trace.Clear();
                     verified = false;
                     if (arrow != null) arrow.gameObject.SetActive(false);
                     if (trace.Count < 9) trace.Add(index);
-                    DrawWhiteTigerTrace(ink, nodes, false);
+                    RenderOverlay();
                 });
             }
             verify.onClick.RemoveAllListeners();
@@ -102,6 +127,9 @@ namespace DustBricks.Reforge
                     return;
                 }
                 showingError = true;
+                trace.Clear();
+                ClearGalleryGlow(grid);
+                DrawWhiteTigerTrace(ink, nodes, false);
                 Color normalColor = letters.color;
                 letters.color = new Color(U.Rust.r, U.Rust.g, U.Rust.b, normalColor.a);
                 clearGalleryError = () =>
@@ -113,6 +141,63 @@ namespace DustBricks.Reforge
             });
             DrawWhiteTigerTrace(ink, nodes, verified);
             return true;
+        }
+
+        private void BindGalleryDragTargets(int animal, Transform panel)
+        {
+            string[] names;
+            if (animal == 0) names = new[] { "StarNode3", "StarNode4", "StarNode6", "StarNode7", "StarNode8", "4", "5", "7", "8", "9" };
+            else if (animal == 1) names = new[] { "2" };
+            else if (animal == 2) names = new[] { "左", "右" };
+            else names = new[] { "1", "2" };
+
+            foreach (string name in names)
+            {
+                Transform target = panel.Find(name) ?? overlay.Find(name);
+                if (target == null) continue;
+                if (target.GetComponent<ReforgePrefabDrag>() == null)
+                    target.gameObject.AddComponent<ReforgePrefabDrag>();
+                target.gameObject.SetActive(true);
+            }
+        }
+
+        private bool ContainsGalleryTrace(int index)
+        {
+            for (int i = 0; i < trace.Count; i++)
+                if (trace[i] == index) return true;
+            return false;
+        }
+
+        private static void ClearGalleryGlow(Transform grid)
+        {
+            for (int i = 0; i < 9; i++)
+            {
+                Transform key = grid.Find("StarNode" + i);
+                if (key == null) continue;
+                var hit = key.GetComponent<Image>();
+                if (hit != null) hit.color = Color.clear;
+                Transform glow = key.Find("LetterGlow");
+                if (glow != null) glow.gameObject.SetActive(false);
+            }
+        }
+
+        private static Texture2D CreateGalleryGlowTexture()
+        {
+            const int size = 96;
+            var texture = new Texture2D(size, size, TextureFormat.RGBA32, false);
+            var pixels = new Color[size * size];
+            for (int y = 0; y < size; y++)
+                for (int x = 0; x < size; x++)
+                {
+                    float dx = (x + .5f - size * .5f) / (size * .5f);
+                    float dy = (y + .5f - size * .5f) / (size * .5f);
+                    float distance = Mathf.Sqrt(dx * dx + dy * dy);
+                    float alpha = distance >= 1 ? 0 : Mathf.Pow(1 - distance, 2) * .8f;
+                    pixels[y * size + x] = new Color(1, 1, 1, alpha);
+                }
+            texture.SetPixels(pixels);
+            texture.Apply();
+            return texture;
         }
 
         private System.Collections.IEnumerator ClearWrongGalleryTrace(

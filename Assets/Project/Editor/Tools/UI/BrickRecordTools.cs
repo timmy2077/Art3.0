@@ -167,6 +167,7 @@ public static class BrickRecordTools
             RenderTexture.active = texture;
             output.ReadPixels(new Rect(0, 0, width, height), 0, 0);
             output.Apply();
+            Directory.CreateDirectory(outputDirectory);
             File.WriteAllBytes(Path.Combine(outputDirectory, name), output.EncodeToPNG());
         }
         finally

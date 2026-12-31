@@ -18,7 +18,7 @@ namespace DustBricks.Reforge
         private void EditBeforeStart(Scene scene,LoadSceneMode mode)
         {
             if(scene.name!="Level2")return;var root=scene.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<ReforgeGame>(true)).FirstOrDefault();if(root==null)return;
-            var label=root.GetComponentsInChildren<Text>(true).First(t=>t.name=="泉眼标签");label.text="可编辑烟道标记";
+            var label=root.GetComponentsInChildren<Text>(true).First(t=>t.name=="入口标签");label.text="可编辑烟道标记";
             var button=root.GetComponentsInChildren<Button>(true).First(b=>b.name=="StoveFire");var rect=(RectTransform)button.transform;rect.anchoredPosition+=new Vector2(25,-15);editedButtonPosition=rect.anchoredPosition;
         }
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]private static void Launch(){if(Array.IndexOf(Environment.GetCommandLineArgs(),"-reforge-editable-qa")>=0)new GameObject("EditableQA").AddComponent<ReforgeEditableQA>();}
@@ -60,8 +60,18 @@ namespace DustBricks.Reforge
                         Screen.SetResolution(2340,1080,false);yield return new WaitForSecondsRealtime(.2f);game.State.done[8]=false;game.Open("stars",1);yield return new WaitForEndOfFrame();var drag=game.GetComponentInChildren<ReforgeDragToken>();Require(drag!=null,"editable drag exists");var pointer=new PointerEventData(EventSystem.current);drag.OnBeginDrag(pointer);var delta=drag.target-((RectTransform)drag.transform).anchoredPosition;var canvas=drag.GetComponentInParent<Canvas>();var fit=drag.GetComponentInParent<ReforgeDesignFit>();pointer.delta=new Vector2(delta.x*canvas.scaleFactor*fit.transform.localScale.x,delta.y*canvas.scaleFactor*fit.transform.localScale.y);drag.OnDrag(pointer);drag.OnEndDrag(pointer);Require(game.State.done[8],"wide-screen drag registration");yield return Shot("full-screen-wide-stars");game.Close();Screen.SetResolution(1600,900,false);yield return new WaitForSecondsRealtime(.2f);
                     }
                 }
-                game.Open("restore");yield return new WaitForEndOfFrame();Require(ReforgeRules.MainReady(game.State),"main ready "+chapter);int[] fallback={1,2,0,3,5,4,7,8,6};if(game.State.values[50]<0)for(int i=0;i<9;i++)game.State.values[50+i]=fallback[i];
-                for(int i=0;i<9;i++){int other=Array.IndexOf(game.State.values,i,50,9)-50;if(other==i)continue;yield return Click("JigsawPiece"+i);yield return Click("JigsawPiece"+other);}Require(game.State.done[20],"nine-piece restoration "+chapter);yield return Shot("chapter"+chapter+"-jigsaw");yield return Click("FinishChapter");Require(game.State.complete,"chapter finished "+chapter);Require(SaveManager.Instance.SaveNow(),"saved chapter "+chapter);
+                game.Open("restore");yield return new WaitForEndOfFrame();Require(ReforgeRules.MainReady(game.State),"main ready "+chapter);
+                for(int i=0;i<9;i++)
+                {
+                    int other=Array.IndexOf(game.State.values,i,50,9)-50;
+                    if(other==i)continue;
+                    yield return Click("JigsawPiece"+i);
+                    yield return Click("JigsawPiece"+other);
+                }
+                Require(game.State.done[20],"nine-piece restoration "+chapter);
+                yield return Shot("chapter"+chapter+"-jigsaw");
+                yield return Click("WaterTest");
+                Require(game.State.complete,"chapter finished "+chapter);Require(SaveManager.Instance.SaveNow(),"saved chapter "+chapter);
             }
             Require(failures.Count==0,"no Unity errors: "+string.Join("\n",failures));File.WriteAllText(Path.Combine(output,"PASS.txt"),"PASS original selection, visible testbench, serialized prefab UI, no missing CanvasRenderer, five full-screen chapters, three-times farm, physical cow guiding, six distinct road stages, courier movement constrained to roads, nine-piece restoration and saves in all five chapters, wide-screen drag. Desktop run; Android hardware not tested.");Application.Quit(0);
         }

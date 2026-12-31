@@ -33,3 +33,11 @@ MonoBehaviour:
     prefab: {fileID: 4122319623379181168, guid: 5ae53f4ae3c835a4f93eccc2c47b5f4e, type: 3}
   - screen: hint
     prefab: {fileID: 8577364266336375088, guid: ff7750f9bb57e4d4bb51617c1166f69a, type: 3}
+  chapterSettings: {fileID: 1956706337095450432, guid: a689639f0e2e2794fa88f857b641fb3c, type: 3}
+  investigationLabel: {fileID: 904697033564714555, guid: 70a7612771abe154395c7ac515f6ca8f, type: 3}
+  secretPuzzles:
+  - {fileID: 2171514046629195958, guid: d33c46c36e642c14a9810684a2dc8762, type: 3}
+  - {fileID: 5189342336998761745, guid: 8df7148fc3f783942ab61e77eb041121, type: 3}
+  - {fileID: 5303765624362314503, guid: 0d248cb6ca92c3c488de69620a686078, type: 3}
+  - {fileID: 7117348093436424400, guid: 4a027cdfb3c1b934d8272b962a2434ce, type: 3}
+  - {fileID: 3126220139803131139, guid: 61d0c7a760643584c9be0858c78ba506, type: 3}

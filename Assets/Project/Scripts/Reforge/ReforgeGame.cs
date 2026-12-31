@@ -70,6 +70,24 @@ namespace DustBricks.Reforge
             var safe=U.Rect(canvas.transform,"安全区",0,0,1920,1080);safe.anchorMin=Vector2.zero;safe.anchorMax=Vector2.one;safe.offsetMin=safe.offsetMax=Vector2.zero;U.Component<ReforgeSafeArea>(safe.gameObject);
             DesignRoot=U.Rect(safe,"画卷",0,0,1920,1080);DesignRoot.pivot=new Vector2(.5f,.5f);DesignRoot.anchorMin=DesignRoot.anchorMax=new Vector2(.5f,.5f);DesignRoot.anchoredPosition=Vector2.zero;
             U.Component<ReforgeDesignFit>(DesignRoot.gameObject);
+            if (UsesCompactHUD)
+            {
+                var feedback = DesignRoot.Find("即时反馈");
+                if (feedback != null) notice = feedback.GetComponent<Text>();
+                else
+                {
+                    notice = new GameObject("即时反馈", typeof(RectTransform), typeof(Text)).GetComponent<Text>();
+                    notice.transform.SetParent(DesignRoot, false);
+                    notice.font = art.bodyFont;
+                    notice.fontSize = 24;
+                    notice.color = U.Ink;
+                    notice.raycastTarget = false;
+                    notice.alignment = TextAnchor.MiddleCenter;
+                    notice.rectTransform.sizeDelta = new Vector2(1140, 68);
+                    notice.rectTransform.anchoredPosition = new Vector2(0, -475);
+                }
+                return;
+            }
             U.Panel(DesignRoot,"全屏顶栏底",0,0,1920,175,U.Paper);U.Panel(DesignRoot,"全屏底栏底",0,918,1920,162,U.Paper);
             U.Text(DesignRoot,"题签","尘封砖语",40,18,600,65,46,U.Ink,true);
             U.Line(DesignRoot,new Vector2(40,125),new Vector2(1880,125),U.LineColor,2);
@@ -130,7 +148,7 @@ namespace DustBricks.Reforge
         {
             if(roadJourney!=null&&roadJourney.Ended){if(Walker!=null)Walker.blocked=true;return;}
             if(Input.GetKeyDown(KeyCode.Escape)&&roadJourney!=null&&roadJourney.FieldGuideOpen){roadJourney.CloseFieldGuide();return;}
-            if(Input.GetKeyDown(KeyCode.Escape)){if(overlay!=null)Close();else if(!home&&!menu)Open("pause");}
+            if(Input.GetKeyDown(KeyCode.Escape)){if(overlay!=null)Close();else if(!home&&!menu)Open(UsesCompactHUD ? "settings" : "pause");}
             if(Walker!=null&&!Walker.blocked&&Input.GetKeyDown(KeyCode.E)) InteractNearby();
             if(Walker!=null)Walker.blocked=overlay!=null||ReforgeTestBench.IsOpen||(roadJourney!=null&&roadJourney.BlocksGameplay);
         }
@@ -150,7 +168,7 @@ namespace DustBricks.Reforge
             U.Text(DesignRoot,"副题","在残缺的砖画里，找回生活的声音",45,80,1000,36,25,U.Muted);
             U.Art(DesignRoot,"完整生活画卷",art.mainBricks[4],650,165,1180,700);
             U.Text(DesignRoot,"首页标题","一砖一世界\n一笔一生息",70,220,600,200,64,U.Ink,true);
-            U.Text(DesignRoot,"首页引言","循水复耕，依礼开宴。\n沿驿路送达家书，观四神重定星辰。\n最后，在一场家宴里与画中人重逢。",75,470,550,180,29,U.Muted);
+            U.Text(DesignRoot,"首页引言","循水复耕，依礼开宴。\n沿驿路送达家书，观四神重定星辰。\n最后，护送墓主车马穿过险阻，抵达宅院。",75,470,550,180,29,U.Muted);
             U.Button(DesignRoot,"HomeContinue","继续旅程",80,700,450,76,Continue,true,32);
             U.Button(DesignRoot,"HomeSelect","进入画卷",80,795,210,70,()=>EnterJourney("Select"));
             U.Button(DesignRoot,"HomeCollection","画像砖录",310,795,220,70,()=>Open("collection"));
@@ -172,7 +190,7 @@ namespace DustBricks.Reforge
         {
             U.Text(DesignRoot,"章节副题","五幅砖画，五种解法。已走过的画卷仍可重访。",45,80,1300,35,25,U.Muted);
             U.Button(DesignRoot,"SelectionHome","返回主页",1630,38,245,65,()=>LoadScene("Index"));
-            string[] subtitles={"转动画片，恢复水路与春耕","查验器物，让宴席重新开始","循迹辨路，护送驿使走出迷途","校准方位，接续四方星轨","对照证据，还原一场归乡家宴"};
+            string[] subtitles={"转动画片，恢复水路与春耕","查验器物，让宴席重新开始","循迹辨路，护送驿使走出迷途","校准方位，接续四方星轨","护送车马穿过泥地和窄桥，抵达宅院"};
             for(int i=0;i<5;i++){
                 int index=i;float x=55+i*367;bool unlocked=TestMode||i==0||(DataSystem.instance!=null&&DataSystem.instance.IsLevelUnlocked(i+1));
                 U.Panel(DesignRoot,"ChapterCard"+i,x,205,340,675,new Color(.94f,.84f,.65f));U.Outline(DesignRoot,x,205,340,675,U.LineColor,2);
@@ -187,10 +205,15 @@ namespace DustBricks.Reforge
         private void LoadScene(string name)
         { if(!Application.CanStreamedLevelBeLoaded(name)){Toast("场景尚未安装，请运行重制安装工具。");return;}Time.timeScale=1;SceneManager.LoadScene(name); }
 
+        private bool UsesCompactHUD => !U.Baking && !home && !menu && DesignRoot.Find("简洁探索界面") != null;
+
         private void BuildChapter()
         {
-            U.Text(DesignRoot,"章节名","第 "+chapter+" 砖  /  "+ReforgeRules.Titles[chapter-1],310,32,1130,65,37,U.Ink,true);
+            if (!UsesCompactHUD)
+            {
+                U.Text(DesignRoot,"章节名","第 "+chapter+" 砖  /  "+ReforgeRules.Titles[chapter-1],310,32,1130,65,37,U.Ink,true);
             U.Button(DesignRoot,"ChapterJournal","手记",1460,35,180,65,()=>Open("journal"));U.Button(DesignRoot,"ChapterPause","暂歇",1660,35,210,65,()=>Open("pause"));
+            }
             if(chapter==2&&!U.Baking){BuildKitchenChapter();return;}
             worldViewport=U.Rect(DesignRoot,"全屏世界视口",0,0,1920,1080);U.Component<RectMask2D>(worldViewport.gameObject);worldViewport.SetAsFirstSibling();
             Vector2 size=mapDimensions;
@@ -214,43 +237,67 @@ namespace DustBricks.Reforge
         }
         private void BuildExplorationRail()
         {
+            if (UsesCompactHUD) return;
             rail=U.Rect(DesignRoot,"全屏浮动操作栏",0,0,1920,1080);
             objective=U.Text(rail,"当前目标","",270,112,1350,75,26,U.Ink);
             progressText=U.Text(rail,"恢复进度","",1450,115,430,45,23,U.Rust);
             U.Button(rail,"RailHint","提示",1250,940,140,65,()=>Open("hint"));U.Button(rail,"RailEvidence","证据",1410,940,140,65,()=>Open("journal"));
             U.Button(rail,"RailMainPuzzle","机关",1570,940,150,65,OpenMain,true,27);
             U.Button(rail,"RailSecret","彩蛋",1250,1020,140,50,()=>Open("secret"));
-            U.Button(rail,"RailRestore","拼图修复",1410,1020,310,50,()=>Open("restore"));
+            if(chapter!=5)U.Button(rail,"RailRestore","拼图修复",1410,1020,310,50,()=>Open("restore"));
             U.Button(rail,"WorldMap","全景地图",930,940,280,65,()=>Open("map"));
             if(chapter==3){U.Button(rail,"RoadObserveQuick","观察路边",370,940,240,65,()=>Open("roadclue"));U.Button(rail,"RoadMapQuick","对照残图",640,940,240,65,()=>Open("roadmap"));}
         }
         private void BuildTouchControls()
         {
+            if (UsesCompactHUD) return;
             Vector2[] d={Vector2.left,Vector2.down,Vector2.up,Vector2.right};string[] names={"←","↓","↑","→"};
             for(int i=0;i<4;i++){var b=U.Button(DesignRoot,"Move"+i,names[i],25+i*85,930,78,78,null,false,32);var hold=U.Component<ReforgeHold>(b.gameObject);hold.direction=d[i];hold.walker=Walker;}
             U.Button(DesignRoot,"Interact","交互 E",1740,940,160,65,()=>{if(chapter==2&&kitchenScene!=null){kitchenScene.InteractNearby();return;}Hotspot? near=null;float distance=260;foreach(var h in hotspots){float dist=Vector2.Distance(Walker.Position,h.point);if(dist<distance){near=h;distance=dist;}}if(near.HasValue)near.Value.action();else Toast("靠近一个物件，或点击调查点走过去。");},true);
         }
         private void RefreshRail(){if(State==null||objective==null)return;objective.text=Objective().Split('\n')[0];progressText.text="恢复 "+ReforgeRules.Progress(State)+"%"+(State.egg?" · 彩蛋已收录":"");}
-        public void Open(string name,int index=0){if(roadJourney!=null&&roadJourney.Ended)return;if(chapter==3&&roadJourney!=null&&(name=="roadclue"||name=="roadmap"||name=="hint"||name=="journal"||name=="evidence"||name=="map"||name=="dialogue")){Close();roadJourney.OpenFieldGuide();return;}screen=name;detail=index;selected=-1;trace.Clear();RenderOverlay();if(Walker!=null)Walker.blocked=true;}
+        public void Open(string name,int index=0){if(roadJourney!=null&&roadJourney.Ended)return;if(chapter==3&&roadJourney!=null&&(name=="roadclue"||name=="roadmap"||name=="journal"||name=="evidence"||name=="map"||name=="dialogue")){Close();roadJourney.OpenFieldGuide();return;}screen=name;detail=index;selected=-1;checkedJigsaw=false;trace.Clear();RenderOverlay();if(Walker!=null)Walker.blocked=true;}
         public void Close(){CancelGalleryError();if(roadJourney!=null)roadJourney.CloseFieldGuide();if(overlay!=null)overlay.gameObject.SetActive(false);overlay=null;content=null;screen="";trace.Clear();if(Walker!=null)Walker.blocked=(roadJourney!=null&&roadJourney.BlocksGameplay)||ReforgeTestBench.IsOpen;}
         private void RenderOverlay()
         {
             CancelGalleryError();
             if(overlay!=null)overlay.gameObject.SetActive(false);
-            bool shared=ReforgeSharedUI.Contains(screen);string key="界面_"+screen+"_"+(shared?0:detail);Transform existing=DesignRoot.Find(key);if(existing==null&&shared&&!U.Baking)existing=SharedOverlay(screen);
+            bool chapterUI = !U.Baking && !home && !menu;
+            bool shared=ReforgeSharedUI.Contains(screen);
+            if (chapterUI && screen == "hint" && DesignRoot.Find("界面_map_0") != null)
+            {
+                shared = false;
+            }
+            string key = "界面_" + screen + "_" + (shared ? 0 : detail);
+            if (chapterUI && screen == "hint" && !shared) key = "界面_map_0";
+            bool playSecret = chapterUI && screen == "secret" && !State.egg;
+            if (playSecret) key = "界面_secret_puzzle";
+            Transform existing = DesignRoot.Find(key);
+            if (existing == null && playSecret)
+            {
+                existing = Instantiate(SharedLibrary.secretPuzzles[chapter-1], DesignRoot, false).transform;
+                existing.name = key;
+            }
+            if (existing == null && shared && !U.Baking) existing = SharedOverlay(screen);
             if(existing==null){if(!U.Baking)throw new InvalidOperationException("缺少可编辑界面预制体："+key);existing=new GameObject(key,typeof(RectTransform)).transform;existing.SetParent(DesignRoot,false);var r=(RectTransform)existing;r.anchorMin=r.anchorMax=new Vector2(0,1);r.pivot=new Vector2(0,1);r.anchoredPosition=Vector2.zero;r.sizeDelta=new Vector2(1920,1080);}
             if(shared&&existing.GetComponent<ReforgeSharedView>()==null)existing.gameObject.AddComponent<ReforgeSharedView>();overlay=(RectTransform)existing;overlay.gameObject.SetActive(true);overlay.SetAsLastSibling();
+            if (chapterUI && screen == "settings" && overlay.Find("Panel") != null)
+            {
+                BindChapterSettings();
+                content = overlay;
+                return;
+            }
             if (chapter == 4 && screen == "stars" && BindGalleryLetterGrid(detail)) return;
             U.Clear(overlay);
             var shade=U.Panel(overlay,"全屏底图",0,0,1920,1080,U.Paper);shade.raycastTarget=true;
             U.Text(overlay,"近景标题",ScreenTitle(),65,30,1400,65,40,U.Ink,true);
             U.Button(overlay,"CloseOverlay",chapter==3&&screen=="secret"?"返回沙地路口":"返回 Esc",1600,25,250,65,Close,false,26);
-            content=(screen=="water"||screen=="seats")?U.Rect(overlay,"内容",60,135,1800,930):U.Rect(overlay,"内容",85,165,1730,800);U.Clear(content);
+            content=(screen=="water"||screen=="smoke"||screen=="seats")?U.Rect(overlay,"内容",60,135,1800,930):U.Rect(overlay,"内容",85,165,1730,800);U.Clear(content);
             // The new four-corridor letter puzzles are authored by code first.
             // Let their missing view nodes be created at runtime; the same
             // nodes are still baked by ReforgeAuthoring when the prefab build
             // command is run.
-            bool dynamicStarView = screen == "stars" && !U.Baking;
+            bool dynamicStarView = (screen == "stars" || (playSecret && chapter == 1 && content.Find("SecretFarmWater") == null)) && !U.Baking;
             if (dynamicStarView) U.Baking = true;
             try
             {
@@ -264,7 +311,7 @@ namespace DustBricks.Reforge
         }
         private string ScreenTitle()
         {
-            switch(screen){case "pause":return "暂歇片刻";case "newgame":return "开始一段新旅程";case "name":return "落款入画";case "settings":return "声音与操作";case "collection":return "画像砖录";case "art":return UIContent.artworks[detail].title;case "journal":return "旅程手记";case "hint":return "循着线索想一想";case "secret":return "画外余韵";case "restore":return chapter==5?"一席团圆":"砖画重现";default:return PuzzleTitle();}
+            switch(screen){case "pause":return "暂歇片刻";case "newgame":return "开始一段新旅程";case "name":return "落款入画";case "settings":return "声音与操作";case "collection":return "画像砖录";case "art":return UIContent.artworks[detail].title;case "journal":return "旅程手记";case "hint":return "循着线索想一想";case "secret":return "画外余韵";case "restore":return "砖画重现";default:return PuzzleTitle();}
         }
         private void RenderPause()
         {
@@ -325,8 +372,101 @@ namespace DustBricks.Reforge
             U.Button(content,"ZoomIn","放大",1240,425,210,65,()=>zoom.Set(2));U.Button(content,"ZoomFit","适合画面",1470,425,210,65,()=>zoom.Set(1));
             U.Text(content,"缩放说明","滚轮 / 双指缩放\n放大后可拖动查看",1240,530,450,100,25);
         }
+        private bool checkedJigsaw;
+
+        private void RenderChapterJigsaw()
+        {
+            bool ready = ReforgeRules.MainReady(State);
+            var picture = art.mainBricks[chapter-1];
+            for (int i = 0; i < 9; i++)
+            {
+                int slot = i;
+                int piece = State.values[50+i];
+                float x = 100 + i % 3 * 300;
+                float y = 85 + i / 3 * 210;
+                var rect = U.Rect(content, "JigsawPiece" + i, x, y, 294, 204);
+                var image = rect.GetComponent<RawImage>();
+                image.texture = picture.texture;
+                image.uvRect = new Rect(piece % 3 / 3f, (2 - piece / 3) / 3f, 1f/3, 1f/3);
+                image.color = !ready && piece == 8 ? new Color(.25f,.18f,.1f,.2f) : Color.white;
+                var button = rect.GetComponent<Button>();
+                button.onClick.RemoveAllListeners();
+                button.onClick.AddListener(() =>
+                {
+                    if (!ready || State.complete) return;
+                    checkedJigsaw = false;
+                    if (selected < 0)
+                    {
+                        selected = slot;
+                        RenderOverlay();
+                        return;
+                    }
+                    int first = selected;
+                    selected = -1;
+                    Act("jigsaw.swap", first * 9 + slot);
+                });
+                U.Outline(content, x, y, 294, 204, U.LineColor, 2);
+            }
+            foreach (var line in content.GetComponentsInChildren<ReforgeInkPath>(true))
+            {
+                if (line.transform.parent != content) continue;
+                var binding = line.GetComponent<ReforgeViewNode>().binding;
+                int index;
+                if (!int.TryParse(binding.Substring(binding.LastIndexOf('#') + 1), out index)) continue;
+                line.color = index / 4 == selected ? U.Rust : U.LineColor;
+                line.width = index / 4 == selected ? 7 : 2;
+                line.SetVerticesDirty();
+            }
+            var description = content.Find("结语").GetComponent<Text>();
+            description.gameObject.SetActive(true);
+            description.text = State.done[20] ? Ending().Replace("\n\n", "\n") : ready
+                ? "依次点选两块残片交换位置。\n\n拼好后点击「确定」收录砖画。"
+                : chapter == 5 ? "车马抵达宅院后，才能拼合九块残片。"
+                : "完成本关任务后，才能拼合九块残片。";
+            content.Find("提示正确").gameObject.SetActive(State.done[20]);
+            content.Find("提示正确").GetComponent<Text>().text = State.complete ? "主砖已收录" : "拼图完成，点击确定收录主砖";
+            content.Find("提示错误").gameObject.SetActive(checkedJigsaw && !State.done[20]);
+            var confirm = content.Find("WaterTest").GetComponent<Button>();
+            confirm.gameObject.SetActive(true);
+            confirm.interactable = ready;
+            confirm.transform.Find("Label").gameObject.SetActive(true);
+            confirm.transform.Find("Label").GetComponent<Text>().text = State.complete ? "回到选关" : "确定";
+            var secret = content.Find("ChapterSecret");
+            if (secret == null)
+            {
+                secret = Instantiate(confirm.transform, content, false);
+                secret.name = "ChapterSecret";
+                secret.GetComponent<ReforgeViewNode>().binding = "ChapterSecret#0";
+                ((RectTransform)secret).anchoredPosition += Vector2.down * 80;
+                var button = secret.GetComponent<Button>();
+                button.onClick.RemoveAllListeners();
+                button.onClick.AddListener(() => Open("secret"));
+            }
+            secret.gameObject.SetActive(true);
+            secret.GetComponent<Button>().interactable = true;
+            var caption = secret.Find("Label").GetComponent<Text>();
+            caption.gameObject.SetActive(true);
+            caption.text = State.egg ? "查看藏画" : "寻找彩蛋";
+            confirm.onClick.RemoveAllListeners();
+            confirm.onClick.AddListener(() =>
+            {
+                if (State.complete) LoadScene("Select");
+                else if (State.done[20]) FinishChapter();
+                else
+                {
+                    checkedJigsaw = true;
+                    RenderOverlay();
+                }
+            });
+        }
+
         private void RenderRestore()
         {
+            if (content.Find("WaterTest") != null)
+            {
+                RenderChapterJigsaw();
+                return;
+            }
             bool ready=ReforgeRules.MainReady(State);int[] fallback={1,2,0,3,5,4,7,8,6};
             U.Text(content,"拼图说明",ready?"最后残片已取得。选择两块残片交换，复原完整砖画。":"先完成本关任务，取得缺失残片。其余砖画可以先观察。",40,0,1550,60,27);
             for(int i=0;i<9;i++){
@@ -344,7 +484,8 @@ namespace DustBricks.Reforge
         {
             if(finishing||!ReforgeRules.MainReady(State)||!State.done[20])return;finishing=true;Act("finish",0,null,false);
             if(!TestMode&&DataSystem.instance!=null){DataSystem.instance.UnlockBrick(ReforgeRules.BrickIds[chapter-1]);if(chapter<5)DataSystem.instance.UnlockLevel(chapter+1);else SaveManager.Instance.SetInt("Reforge.CampaignCompleted",1);SaveManager.Instance.SetString("Game.ResumeScene","Select");SaveManager.Instance.Save();}
-            finishing=false;RenderOverlay();
+            finishing=false;
+            RenderOverlay();
         }
     }
 }

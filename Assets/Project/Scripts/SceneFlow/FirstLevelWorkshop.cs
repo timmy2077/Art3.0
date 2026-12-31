@@ -18,7 +18,9 @@ public static class FirstLevelWorkshop
         EditorApplication.update += Poll;
         EditorApplication.playModeStateChanged += PlayState;
         Directory.CreateDirectory(Output);
-        File.WriteAllText(Path.Combine(Output, "editor-ready.txt"), Application.dataPath);
+        // 多个 Unity 实例/导入进程并发启动时可能同时写该文件，忽略共享冲突避免刷红控制台
+        try { File.WriteAllText(Path.Combine(Output, "editor-ready.txt"), Application.dataPath); }
+        catch (IOException) { }
     }
     private static void Poll()
     {

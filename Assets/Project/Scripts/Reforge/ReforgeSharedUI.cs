@@ -10,6 +10,9 @@ namespace DustBricks.Reforge
             public GameObject prefab;
         }
         public Template[] templates;
+        public GameObject chapterSettings;
+        public GameObject investigationLabel;
+        public GameObject[] secretPuzzles;
         public static bool Contains(string screen)
         {
             switch(screen)
